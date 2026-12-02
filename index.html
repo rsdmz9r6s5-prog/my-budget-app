@@ -3,7 +3,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101b35">
 <title>MY BUDGET</title>
 <style>
@@ -34,6 +34,7 @@ main{max-width:600px;margin:auto;padding:17px}
 input,select{width:100%;padding:13px;margin:7px 0 12px;border:1px solid #e0e6ef;border-radius:11px;font-size:15px;background:#fbfcfe;color:#17233d}
 button.primary{width:100%;padding:14px;border:0;border-radius:12px;background:#244b91;color:white;font-size:15px;font-weight:bold}
 button.primary:active{opacity:.8}
+button.secondary{width:100%;padding:13px;border:1px solid #dce4f0;border-radius:12px;background:#f5f8fd;color:#244b91;font-size:14px;font-weight:700;margin-top:9px}
 .category-row{display:flex;align-items:center;gap:10px;margin:14px 0}
 .category-name{width:55px;font-size:12px;color:#64748b}
 .category-track{height:9px;background:#edf0f5;border-radius:10px;flex:1;overflow:hidden}
@@ -51,6 +52,8 @@ button.primary:active{opacity:.8}
 .cancel{width:100%;padding:12px;border:1px solid #d8deea;border-radius:12px;background:white;color:#64748b;font-size:14px;margin-top:8px}
 .empty{text-align:center;color:#98a2b3;font-size:13px;padding:20px 0}
 .section-label{font-size:12px;color:#8b97aa;margin:0 0 8px}
+.backup-note{font-size:12px;line-height:1.7;color:#7c899d;margin:0 0 14px}
+.file-input{display:none}
 </style>
 </head>
 <body>
@@ -74,6 +77,7 @@ button.primary:active{opacity:.8}
   </div>
  </div>
 </header>
+
 <main>
  <div class="month">
   <button onclick="changeMonth(-1)">‹</button>
@@ -91,7 +95,7 @@ button.primary:active{opacity:.8}
    <span class="big-small">남은 예산</span>
    <strong id="remaining">0원</strong>
   </div>
-  <input id="budget" type="number" placeholder="월 예산을 입력하세요">
+  <input id="budget" type="number" min="0" placeholder="월 예산을 입력하세요">
   <button class="primary" onclick="saveBudget()">예산 설정하기</button>
  </div>
 
@@ -107,7 +111,7 @@ button.primary:active{opacity:.8}
    <option value="income">수입</option>
   </select>
   <input id="date" type="date">
-  <input id="amount" type="number" placeholder="금액을 입력하세요">
+  <input id="amount" type="number" min="1" placeholder="금액을 입력하세요">
   <select id="category">
    <option>식비</option>
    <option>교통</option>
@@ -127,11 +131,39 @@ button.primary:active{opacity:.8}
   <div class="section-label">선택한 달의 기록</div>
   <div id="transactions"></div>
  </div>
+
+ <div class="card">
+  <div class="card-title">데이터 백업 및 복원</div>
+  <p class="backup-note">
+   거래 내역과 월별 예산을 하나의 파일로 보관할 수 있어요.<br>
+   기기를 바꾸거나 데이터를 옮길 때 백업 파일을 사용하세요.
+  </p>
+  <button class="primary" onclick="backupData()">내 데이터 백업하기</button>
+  <input class="file-input" type="file" id="backupFile" accept=".json,application/json" onchange="restoreData(event)">
+  <button class="secondary" onclick="document.getElementById('backupFile').click()">백업 파일 불러오기</button>
+  <p class="backup-note" style="margin-top:13px;margin-bottom:0">
+   복원하면 현재 기기의 거래 내역과 예산이 백업 파일의 내용으로 교체됩니다. 복원 전에 현재 데이터도 별도로 백업해 주세요.
+  </p>
+ </div>
 </main>
 
 <script>
-let data=JSON.parse(localStorage.getItem("myBudgetData")||"[]");
-let budgets=JSON.parse(localStorage.getItem("myBudgetBudgets")||"{}");
+function readStoredData(key,fallback){
+ try{
+  const value=localStorage.getItem(key);
+  return value===null?fallback:JSON.parse(value);
+ }catch(e){
+  alert("저장된 데이터를 읽는 중 문제가 발생했습니다. 데이터를 변경하지 않았습니다.");
+  return fallback;
+ }
+}
+
+let data=readStoredData("myBudgetData",[]);
+let budgets=readStoredData("myBudgetBudgets",{});
+
+if(!Array.isArray(data))data=[];
+if(!budgets||typeof budgets!=="object"||Array.isArray(budgets))budgets={};
+
 let now=new Date();
 let selectedMonth=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
 let editingId=null;
@@ -140,10 +172,16 @@ function localDate(){
  let d=new Date();
  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
+
 document.getElementById("date").value=localDate();
 
-function money(n){return Math.round(n).toLocaleString("ko-KR")+"원"}
-function save(){localStorage.setItem("myBudgetData",JSON.stringify(data))}
+function money(n){
+ return Math.round(n).toLocaleString("ko-KR")+"원";
+}
+
+function save(){
+ localStorage.setItem("myBudgetData",JSON.stringify(data));
+}
 
 function changeMonth(n){
  let [y,m]=selectedMonth.split("-").map(Number);
@@ -153,8 +191,14 @@ function changeMonth(n){
 }
 
 function saveBudget(){
- let v=Number(document.getElementById("budget").value);
- if(!Number.isFinite(v)||v<0){alert("올바른 예산을 입력해 주세요.");return}
+ let raw=document.getElementById("budget").value;
+ let v=Number(raw);
+
+ if(raw.trim()===""||!Number.isFinite(v)||v<0){
+  alert("0 이상의 예산 금액을 입력해 주세요.");
+  return;
+ }
+
  budgets[selectedMonth]=v;
  localStorage.setItem("myBudgetBudgets",JSON.stringify(budgets));
  render();
@@ -185,7 +229,7 @@ function addTransaction(){
  if(editingId!==null){
   let index=data.findIndex(x=>x.id===editingId);
   if(index!==-1){
-   data[index]={id:editingId,type,date,amount,category,memo};
+   data[index]={...data[index],type,date,amount,category,memo};
   }
  }else{
   data.push({id:Date.now(),type,date,amount,category,memo});
@@ -227,12 +271,112 @@ function removeTransaction(id){
  render();
 }
 
+/* 백업 기능 */
+function backupData(){
+ try{
+  const backup={
+   app:"MY BUDGET",
+   version:1,
+   createdAt:new Date().toISOString(),
+   transactions:data,
+   budgets:budgets
+  };
+
+  const json=JSON.stringify(backup,null,2);
+  const blob=new Blob([json],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+
+  link.href=url;
+  link.download="my-budget-backup-"+localDate()+".json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  alert("백업 파일을 만들었습니다. 다운로드 폴더에서 파일을 확인해 주세요.");
+ }catch(e){
+  alert("백업 파일을 만드는 중 문제가 발생했습니다.");
+ }
+}
+
+/* 복원 기능 */
+function restoreData(event){
+ const file=event.target.files&&event.target.files[0];
+ if(!file)return;
+
+ const reader=new FileReader();
+
+ reader.onload=function(){
+  try{
+   const backup=JSON.parse(reader.result);
+
+   if(!backup||backup.app!=="MY BUDGET"||
+      !Array.isArray(backup.transactions)||
+      !backup.budgets||
+      typeof backup.budgets!=="object"||
+      Array.isArray(backup.budgets)){
+    throw new Error("잘못된 백업 파일");
+   }
+
+   const validTransactions=backup.transactions.every(x=>
+    x&&
+    (x.type==="income"||x.type==="expense")&&
+    typeof x.date==="string"&&
+    /^\d{4}-\d{2}-\d{2}$/.test(x.date)&&
+    Number.isFinite(Number(x.amount))&&
+    Number(x.amount)>0&&
+    typeof x.category==="string"
+   );
+
+   const validBudgets=Object.entries(backup.budgets).every(([month,value])=>
+    /^\d{4}-\d{2}$/.test(month)&&
+    Number.isFinite(Number(value))&&
+    Number(value)>=0
+   );
+
+   if(!validTransactions||!validBudgets){
+    throw new Error("백업 데이터 형식 오류");
+   }
+
+   const ok=confirm(
+    "백업 파일을 복원할까요?\n\n현재 거래 내역과 예산은 백업 파일의 내용으로 교체됩니다."
+   );
+
+   if(!ok)return;
+
+   localStorage.setItem("myBudgetData",JSON.stringify(backup.transactions));
+   localStorage.setItem("myBudgetBudgets",JSON.stringify(backup.budgets));
+
+   data=backup.transactions;
+   budgets=backup.budgets;
+   editingId=null;
+   resetTransactionForm();
+
+   render();
+   alert("데이터 복원이 완료되었습니다.");
+  }catch(e){
+   alert("백업 파일이 올바르지 않거나 읽을 수 없습니다. 기존 데이터는 유지했습니다.");
+  }finally{
+   event.target.value="";
+  }
+ };
+
+ reader.onerror=function(){
+  alert("파일을 읽지 못했습니다.");
+  event.target.value="";
+ };
+
+ reader.readAsText(file);
+}
+
 function render(){
  document.getElementById("month").textContent=selectedMonth.replace("-","년 ")+"월";
- let list=data.filter(x=>x.date.startsWith(selectedMonth));
- let inc=list.filter(x=>x.type==="income").reduce((s,x)=>s+x.amount,0);
- let exp=list.filter(x=>x.type==="expense").reduce((s,x)=>s+x.amount,0);
- let budget=budgets[selectedMonth]||0;
+
+ let list=data.filter(x=>typeof x.date==="string"&&x.date.startsWith(selectedMonth));
+ let inc=list.filter(x=>x.type==="income").reduce((s,x)=>s+Number(x.amount),0);
+ let exp=list.filter(x=>x.type==="expense").reduce((s,x)=>s+Number(x.amount),0);
+ let budget=Number(budgets[selectedMonth])||0;
  let remaining=budget-exp;
  let rate=budget?exp/budget*100:0;
 
@@ -247,41 +391,50 @@ function render(){
 
  let totals={};
  list.filter(x=>x.type==="expense").forEach(x=>{
-  totals[x.category]=(totals[x.category]||0)+x.amount;
+  totals[x.category]=(totals[x.category]||0)+Number(x.amount);
  });
+
  let cats=Object.entries(totals).sort((a,b)=>b[1]-a[1]);
  let max=Math.max(1,...cats.map(x=>x[1]));
  let catBox=document.getElementById("categories");
  catBox.innerHTML="";
 
- if(!cats.length)catBox.innerHTML='<div class="empty">아직 지출 기록이 없습니다.</div>';
+ if(!cats.length){
+  catBox.innerHTML='<div class="empty">아직 지출 기록이 없습니다.</div>';
+ }
 
  cats.forEach(([name,value])=>{
   let row=document.createElement("div");
   row.className="category-row";
+
   let label=document.createElement("div");
   label.className="category-name";
   label.textContent=name;
+
   let track=document.createElement("div");
   track.className="category-track";
+
   let fill=document.createElement("div");
   fill.style.width=(value/max*100)+"%";
   track.append(fill);
+
   let amount=document.createElement("div");
   amount.className="category-value";
   amount.textContent=money(value);
+
   row.append(label,track,amount);
   catBox.append(row);
  });
 
  let box=document.getElementById("transactions");
  box.innerHTML="";
+
  if(!list.length){
   box.innerHTML='<div class="empty">아직 거래 내역이 없습니다.</div>';
   return;
  }
 
- list.sort((a,b)=>b.date.localeCompare(a.date)).forEach(x=>{
+ [...list].sort((a,b)=>b.date.localeCompare(a.date)).forEach(x=>{
   let row=document.createElement("div");
   row.className="transaction";
 
