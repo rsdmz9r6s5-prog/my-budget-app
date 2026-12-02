@@ -36,10 +36,10 @@ button.primary{width:100%;padding:14px;border:0;border-radius:12px;background:#2
 button.primary:active{opacity:.8}
 button.secondary{width:100%;padding:13px;border:1px solid #dce4f0;border-radius:12px;background:#f5f8fd;color:#244b91;font-size:14px;font-weight:700;margin-top:9px}
 .category-row{display:flex;align-items:center;gap:10px;margin:14px 0}
-.category-name{width:55px;font-size:12px;color:#64748b}
+.category-name{width:55px;font-size:12px;color:#64748b;flex-shrink:0}
 .category-track{height:9px;background:#edf0f5;border-radius:10px;flex:1;overflow:hidden}
 .category-track div{height:100%;background:#4d83db;border-radius:10px}
-.category-value{width:80px;text-align:right;font-size:12px;font-weight:bold}
+.category-value{width:105px;text-align:right;font-size:11px;font-weight:bold;flex-shrink:0}
 .transaction{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #edf0f5;gap:8px}
 .transaction:last-child{border:0}
 .tx-title{font-weight:700;font-size:14px}
@@ -54,6 +54,31 @@ button.secondary{width:100%;padding:13px;border:1px solid #dce4f0;border-radius:
 .section-label{font-size:12px;color:#8b97aa;margin:0 0 8px}
 .backup-note{font-size:12px;line-height:1.7;color:#7c899d;margin:0 0 14px}
 .file-input{display:none}
+
+/* 4.0 소비 분석 */
+.analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.analysis-box{background:#f5f7fb;border-radius:13px;padding:14px;min-width:0}
+.analysis-label{font-size:11px;color:#7b879a;margin-bottom:9px}
+.analysis-number{font-size:19px;font-weight:800;word-break:break-word}
+.analysis-caption{font-size:11px;color:#8793a8;margin-top:7px;line-height:1.5}
+.change-up{color:#e45b70}
+.change-down{color:#23966a}
+.change-neutral{color:#64748b}
+.analysis-divider{height:1px;background:#edf0f5;margin:17px 0}
+.insight{background:#f2f6fd;border-radius:12px;padding:14px;font-size:13px;line-height:1.7;color:#344967}
+.trend-row{display:flex;align-items:center;gap:10px;margin:15px 0}
+.trend-month{width:54px;font-size:11px;color:#718096;flex-shrink:0}
+.trend-track{height:12px;background:#edf0f5;border-radius:10px;flex:1;overflow:hidden}
+.trend-fill{height:100%;background:linear-gradient(90deg,#3978e8,#78aaff);border-radius:10px;min-width:0}
+.trend-value{width:83px;text-align:right;font-size:11px;font-weight:700;flex-shrink:0}
+.best-expense{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px;background:#fff7f8;border-radius:12px}
+.best-expense-name{font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.best-expense-value{font-size:15px;font-weight:800;color:#d64b63;white-space:nowrap}
+@media(max-width:360px){
+ .category-value{width:85px}
+ .analysis-number{font-size:16px}
+ .trend-value{width:72px}
+}
 </style>
 </head>
 <body>
@@ -102,6 +127,44 @@ button.secondary{width:100%;padding:13px;border:1px solid #dce4f0;border-radius:
  <div class="card">
   <div class="card-title">소비 분석</div>
   <div id="categories"></div>
+ </div>
+
+ <!-- 4.0 전월 대비 분석 -->
+ <div class="card">
+  <div class="card-title">이번 달 소비 리포트</div>
+  <div class="analysis-grid">
+   <div class="analysis-box">
+    <div class="analysis-label">전월 대비 지출</div>
+    <div class="analysis-number" id="monthChange">-</div>
+    <div class="analysis-caption" id="monthChangeCaption">지난달과 비교합니다</div>
+   </div>
+   <div class="analysis-box">
+    <div class="analysis-label">전체 지출 중 가장 큰 항목</div>
+    <div class="analysis-number" id="topCategory">-</div>
+    <div class="analysis-caption" id="topCategoryCaption">카테고리별 지출 기준</div>
+   </div>
+  </div>
+
+  <div class="analysis-divider"></div>
+
+  <div class="analysis-label" style="margin-bottom:10px">가장 큰 단일 지출</div>
+  <div id="largestExpense" class="best-expense">
+   <span class="analysis-caption">아직 지출 기록이 없습니다.</span>
+  </div>
+
+  <div class="analysis-divider"></div>
+
+  <div class="analysis-label" style="margin-bottom:10px">소비 요약</div>
+  <div id="spendingInsight" class="insight">
+   거래를 등록하면 이번 달 소비 요약을 보여드릴게요.
+  </div>
+ </div>
+
+ <!-- 4.0 최근 6개월 추이 -->
+ <div class="card">
+  <div class="card-title">최근 6개월 지출 추이</div>
+  <div class="section-label">월별 총 지출 비교</div>
+  <div id="monthlyTrend"></div>
  </div>
 
  <div class="card" id="transactionForm">
@@ -181,6 +244,18 @@ function money(n){
 
 function save(){
  localStorage.setItem("myBudgetData",JSON.stringify(data));
+}
+
+function monthKey(offset){
+ let [y,m]=selectedMonth.split("-").map(Number);
+ let d=new Date(y,m-1+offset,1);
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+}
+
+function monthExpense(key){
+ return data
+  .filter(x=>x.type==="expense"&&typeof x.date==="string"&&x.date.startsWith(key))
+  .reduce((sum,x)=>sum+Number(x.amount),0);
 }
 
 function changeMonth(n){
@@ -370,6 +445,152 @@ function restoreData(event){
  reader.readAsText(file);
 }
 
+/* 4.0 소비 분석 */
+function renderAnalytics(list,expenseTotal){
+ let previousMonth=monthKey(-1);
+ let previousExpense=monthExpense(previousMonth);
+
+ let change=document.getElementById("monthChange");
+ let changeCaption=document.getElementById("monthChangeCaption");
+
+ if(previousExpense===0&&expenseTotal===0){
+  change.textContent="0%";
+  change.className="analysis-number change-neutral";
+  changeCaption.textContent="이번 달과 지난달 모두 지출이 없습니다.";
+ }else if(previousExpense===0){
+  change.textContent="신규 지출";
+  change.className="analysis-number change-neutral";
+  changeCaption.textContent="지난달 지출이 없어 증감률을 계산할 수 없습니다.";
+ }else{
+  let percent=(expenseTotal-previousExpense)/previousExpense*100;
+  let rounded=Math.abs(percent).toFixed(1);
+  if(percent>0){
+   change.textContent="+"+rounded+"%";
+   change.className="analysis-number change-up";
+   changeCaption.textContent="지난달보다 "+money(expenseTotal-previousExpense)+" 더 썼어요.";
+  }else if(percent<0){
+   change.textContent="-"+rounded+"%";
+   change.className="analysis-number change-down";
+   changeCaption.textContent="지난달보다 "+money(previousExpense-expenseTotal)+" 덜 썼어요.";
+  }else{
+   change.textContent="변화 없음";
+   change.className="analysis-number change-neutral";
+   changeCaption.textContent="지난달과 지출이 같습니다.";
+  }
+ }
+
+ let categoryTotals={};
+ list.filter(x=>x.type==="expense").forEach(x=>{
+  categoryTotals[x.category]=(categoryTotals[x.category]||0)+Number(x.amount);
+ });
+
+ let sortedCategories=Object.entries(categoryTotals).sort((a,b)=>b[1]-a[1]);
+ let topCategory=document.getElementById("topCategory");
+ let topCaption=document.getElementById("topCategoryCaption");
+
+ if(sortedCategories.length&&expenseTotal>0){
+  let [name,value]=sortedCategories[0];
+  topCategory.textContent=name;
+  topCaption.textContent="전체 지출의 "+(value/expenseTotal*100).toFixed(1)+"% · "+money(value);
+ }else{
+  topCategory.textContent="-";
+  topCaption.textContent="지출 기록이 생기면 표시됩니다.";
+ }
+
+ let largest=list
+  .filter(x=>x.type==="expense")
+  .sort((a,b)=>Number(b.amount)-Number(a.amount))[0];
+
+ let largestBox=document.getElementById("largestExpense");
+ largestBox.innerHTML="";
+
+ if(largest){
+  let name=document.createElement("div");
+  let title=document.createElement("div");
+  title.className="best-expense-name";
+  title.textContent=largest.memo||largest.category;
+
+  let detail=document.createElement("div");
+  detail.className="analysis-caption";
+  detail.textContent=largest.date+" · "+largest.category;
+  name.append(title,detail);
+
+  let value=document.createElement("div");
+  value.className="best-expense-value";
+  value.textContent=money(largest.amount);
+
+  largestBox.append(name,value);
+ }else{
+  let empty=document.createElement("span");
+  empty.className="analysis-caption";
+  empty.textContent="아직 지출 기록이 없습니다.";
+  largestBox.append(empty);
+ }
+
+ let insight=document.getElementById("spendingInsight");
+
+ if(expenseTotal===0){
+  insight.textContent="이번 달 지출 기록이 없습니다. 거래를 등록하면 소비 패턴을 분석해 드릴게요.";
+ }else{
+  let text="이번 달 총 지출은 "+money(expenseTotal)+"입니다.";
+
+  if(sortedCategories.length){
+   let [name,value]=sortedCategories[0];
+   text+=" 가장 많이 지출한 분야는 "+name+"이며, 전체 지출의 "+(value/expenseTotal*100).toFixed(1)+"%를 차지합니다.";
+  }
+
+  let budget=Number(budgets[selectedMonth])||0;
+  if(budget>0){
+   let rate=expenseTotal/budget*100;
+   if(rate>100){
+    text+=" 설정한 예산을 "+money(expenseTotal-budget)+" 초과했어요.";
+   }else{
+    text+=" 예산의 "+rate.toFixed(1)+"%를 사용했어요.";
+   }
+  }else{
+   text+=" 예산을 설정하면 예산 대비 소비도 확인할 수 있어요.";
+  }
+
+  insight.textContent=text;
+ }
+
+ /* 최근 6개월 추이 */
+ let trend=document.getElementById("monthlyTrend");
+ trend.innerHTML="";
+
+ let months=[];
+ for(let i=-5;i<=0;i++){
+  let key=monthKey(i);
+  months.push({key,value:monthExpense(key)});
+ }
+
+ let maxValue=Math.max(1,...months.map(x=>x.value));
+
+ months.forEach(item=>{
+  let row=document.createElement("div");
+  row.className="trend-row";
+
+  let label=document.createElement("div");
+  label.className="trend-month";
+  label.textContent=item.key.slice(2).replace("-","/");
+
+  let track=document.createElement("div");
+  track.className="trend-track";
+
+  let fill=document.createElement("div");
+  fill.className="trend-fill";
+  fill.style.width=(item.value/maxValue*100)+"%";
+  track.append(fill);
+
+  let value=document.createElement("div");
+  value.className="trend-value";
+  value.textContent=money(item.value);
+
+  row.append(label,track,value);
+  trend.append(row);
+ });
+}
+
 function render(){
  document.getElementById("month").textContent=selectedMonth.replace("-","년 ")+"월";
 
@@ -420,11 +641,13 @@ function render(){
 
   let amount=document.createElement("div");
   amount.className="category-value";
-  amount.textContent=money(value);
+  amount.textContent=money(value)+" · "+(value/exp*100).toFixed(1)+"%";
 
   row.append(label,track,amount);
   catBox.append(row);
  });
+
+ renderAnalytics(list,exp);
 
  let box=document.getElementById("transactions");
  box.innerHTML="";
