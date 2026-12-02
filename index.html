@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#172554">
+<title>MY BUDGET</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:-apple-system,BlinkMacSystemFont,"Arial",sans-serif}
+header{background:#172554;color:white;padding:25px 20px 30px;border-radius:0 0 25px 25px}
+header h1{margin:0;font-size:25px}
+header p{color:#cbd5e1;font-size:13px}
+main{max-width:600px;margin:auto;padding:16px}
+.card{background:white;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 3px 12px #00000008}
+.month{display:flex;justify-content:space-between;align-items:center;font-weight:bold}
+.month button{border:0;background:#e2e8f0;padding:8px 13px;border-radius:8px}
+.label{font-size:13px;color:#64748b}
+.balance{font-size:30px;font-weight:800;margin:8px 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.amount{font-size:19px;font-weight:bold;margin-top:8px}
+.income{color:#0284c7}.expense{color:#e11d48}
+input,select{width:100%;padding:13px;margin:7px 0 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;background:white}
+button.primary{width:100%;padding:14px;border:0;border-radius:10px;background:#1d4ed8;color:white;font-size:16px;font-weight:bold}
+button.delete{border:0;background:#fee2e2;color:#be123c;border-radius:7px;padding:7px 10px}
+.transaction{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #e2e8f0}
+.transaction:last-child{border:0}
+.small{font-size:12px;color:#64748b;margin-top:5px}
+.bar{height:10px;background:#e2e8f0;border-radius:10px;overflow:hidden;margin-top:12px}
+.bar div{height:100%;background:#2563eb;width:0}
+</style>
+</head>
+<body>
+<header>
+<h1>MY BUDGET</h1>
+<p>나의 돈 관리, 한눈에 간편하게</p>
+</header>
+
+<main>
+<div class="card month">
+<button onclick="changeMonth(-1)">◀</button>
+<span id="month"></span>
+<button onclick="changeMonth(1)">▶</button>
+</div>
+
+<div class="card">
+<div class="label">현재 잔액</div>
+<div class="balance" id="balance">0원</div>
+<div class="stats">
+<div>
+<div class="label">이번 달 수입</div>
+<div class="amount income" id="income">0원</div>
+</div>
+<div>
+<div class="label">이번 달 지출</div>
+<div class="amount expense" id="expense">0원</div>
+</div>
+</div>
+</div>
+
+<div class="card">
+<strong>월 예산 설정</strong>
+<input id="budget" type="number" placeholder="월 예산을 입력하세요">
+<button class="primary" onclick="saveBudget()">예산 저장</button>
+<div class="small" id="budgetText">예산을 설정해 주세요.</div>
+<div class="bar"><div id="progress"></div></div>
+</div>
+
+<div class="card">
+<strong>거래 내역 추가</strong>
+<select id="type">
+<option value="expense">지출</option>
+<option value="income">수입</option>
+</select>
+<input id="date" type="date">
+<input id="amount" type="number" placeholder="금액 입력">
+<select id="category">
+<option>식비</option>
+<option>교통</option>
+<option>쇼핑</option>
+<option>생활</option>
+<option>문화</option>
+<option>급여</option>
+<option>기타</option>
+</select>
+<input id="memo" placeholder="내용 입력">
+<button class="primary" onclick="addTransaction()">거래 내역 추가하기</button>
+</div>
+
+<div class="card">
+<strong>최근 거래 내역</strong>
+<div id="transactions"></div>
+</div>
+</main>
+
+<script>
+let data=JSON.parse(localStorage.getItem("myBudgetData")||"[]");
+let budgets=JSON.parse(localStorage.getItem("myBudgetBudgets")||"{}");
+let current=new Date();
+let selectedMonth=current.getFullYear()+"-"+String(current.getMonth()+1).padStart(2,"0");
+
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+
+function money(n){return Number(n).toLocaleString("ko-KR")+"원"}
+function save(){localStorage.setItem("myBudgetData",JSON.stringify(data))}
+function changeMonth(n){
+let [y,m]=selectedMonth.split("-").map(Number);
+let d=new Date(y,m-1+n,1);
+selectedMonth=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+render();
+}
+function saveBudget(){
+let v=Number(document.getElementById("budget").value);
+if(v<0||!Number.isFinite(v)){alert("올바른 예산을 입력해 주세요.");return}
+budgets[selectedMonth]=v;
+localStorage.setItem("myBudgetBudgets",JSON.stringify(budgets));
+render();
+}
+function addTransaction(){
+let type=document.getElementById("type").value;
+let date=document.getElementById("date").value;
+let amount=Number(document.getElementById("amount").value);
+let category=document.getElementById("category").value;
+let memo=document.getElementById("memo").value.trim();
+if(!date||!amount||amount<=0){alert("날짜와 올바른 금액을 입력해 주세요.");return}
+data.push({id:Date.now(),type,date,amount,category,memo});
+save();
+document.getElementById("amount").value="";
+document.getElementById("memo").value="";
+render();
+}
+function removeTransaction(id){
+if(!confirm("이 내역을 삭제할까요?"))return;
+data=data.filter(x=>x.id!==id);
+save();
+render();
+}
+function render(){
+document.getElementById("month").textContent=selectedMonth.replace("-","년 ")+"월";
+let list=data.filter(x=>x.date.startsWith(selectedMonth));
+let inc=list.filter(x=>x.type==="income").reduce((s,x)=>s+x.amount,0);
+let exp=list.filter(x=>x.type==="expense").reduce((s,x)=>s+x.amount,0);
+let budget=budgets[selectedMonth]||0;
+document.getElementById("balance").textContent=money(inc-exp);
+document.getElementById("income").textContent=money(inc);
+document.getElementById("expense").textContent=money(exp);
+document.getElementById("budget").value=budget||"";
+let rate=budget?exp/budget*100:0;
+document.getElementById("budgetText").textContent=budget?
+"예산 "+money(budget)+" · 남은 예산 "+money(budget-exp)+" · 사용률 "+rate.toFixed(1)+"%":
+"예산을 설정해 주세요.";
+document.getElementById("progress").style.width=Math.min(rate,100)+"%";
+let box=document.getElementById("transactions");
+box.innerHTML="";
+if(!list.length){box.innerHTML='<p class="small">아직 거래 내역이 없습니다.</p>';return}
+list.sort((a,b)=>b.date.localeCompare(a.date)).forEach(x=>{
+let div=document.createElement("div");
+div.className="transaction";
+let left=document.createElement("div");
+let title=document.createElement("strong");
+title.textContent=x.memo||x.category;
+let detail=document.createElement("div");
+detail.className="small";
+detail.textContent=x.date+" · "+x.category;
+left.append(title,detail);
+let right=document.createElement("div");
+right.style.textAlign="right";
+let val=document.createElement("div");
+val.className="amount "+(x.type==="income"?"income":"expense");
+val.textContent=(x.type==="income"?"+":"-")+money(x.amount);
+let del=document.createElement("button");
+del.className="delete";
+del.textContent="삭제";
+del.onclick=()=>removeTransaction(x.id);
+right.append(val,del);
+div.append(left,right);
+box.append(div);
+});
+}
+render();
+</script>
+</body>
+</html>
