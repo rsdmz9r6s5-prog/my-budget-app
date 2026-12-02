@@ -27,7 +27,7 @@ main{max-width:600px;margin:auto;padding:17px}
 .stat .income,.stat .expense{color:white}
 .card{background:white;border-radius:18px;padding:19px;margin-bottom:14px;box-shadow:0 4px 15px #18294a08}
 .card-title{font-size:16px;font-weight:750;margin-bottom:16px}
-.budget-row{display:flex;justify-content:space-between;align-items:center}
+.budget-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .big-small{font-size:13px;color:#64748b}
 .progress{height:11px;background:#e8edf5;border-radius:20px;margin:15px 0;overflow:hidden}
 .progress div{height:100%;background:linear-gradient(90deg,#3978e8,#65a4ff);border-radius:20px;width:0;transition:width .3s}
@@ -74,6 +74,19 @@ button.secondary{width:100%;padding:13px;border:1px solid #dce4f0;border-radius:
 .best-expense{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px;background:#fff7f8;border-radius:12px}
 .best-expense-name{font-size:13px;font-weight:700;overflow-wrap:anywhere}
 .best-expense-value{font-size:15px;font-weight:800;color:#d64b63;white-space:nowrap}
+
+/* 5.0 소비 목표 */
+.goal-status{padding:13px;border-radius:12px;font-size:13px;line-height:1.6;margin-top:13px;background:#f2f6fd;color:#344967}
+.goal-status.warning{background:#fff7e9;color:#a66a13}
+.goal-status.danger{background:#fff0f2;color:#c43e58}
+.goal-progress{height:13px;background:#e8edf5;border-radius:20px;margin:15px 0;overflow:hidden}
+.goal-progress div{height:100%;width:0;background:linear-gradient(90deg,#249b78,#65c7a5);border-radius:20px;transition:width .3s}
+.goal-progress div.warning{background:linear-gradient(90deg,#e7a43b,#f2c46c)}
+.goal-progress div.danger{background:linear-gradient(90deg,#df536c,#f18a9c)}
+.goal-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.goal-summary div{background:#f5f7fb;padding:13px;border-radius:12px}
+.goal-summary span{display:block;font-size:11px;color:#7b879a;margin-bottom:7px}
+.goal-summary strong{font-size:16px;overflow-wrap:anywhere}
 @media(max-width:360px){
  .category-value{width:85px}
  .analysis-number{font-size:16px}
@@ -124,12 +137,40 @@ button.secondary{width:100%;padding:13px;border:1px solid #dce4f0;border-radius:
   <button class="primary" onclick="saveBudget()">예산 설정하기</button>
  </div>
 
+ <!-- 5.0 소비 목표 -->
+ <div class="card">
+  <div class="card-title">이번 달 소비 목표</div>
+  <div class="goal-summary">
+   <div>
+    <span>이번 달 지출</span>
+    <strong id="goalSpent">0원</strong>
+   </div>
+   <div>
+    <span>목표까지 남은 금액</span>
+    <strong id="goalRemaining">목표 미설정</strong>
+   </div>
+  </div>
+  <div class="goal-progress">
+   <div id="goalProgress"></div>
+  </div>
+  <div class="budget-row">
+   <span class="big-small">목표 사용률</span>
+   <strong id="goalRate">목표 미설정</strong>
+  </div>
+  <div id="goalStatus" class="goal-status">
+   이번 달 소비 목표를 설정해 보세요.
+  </div>
+  <div class="analysis-divider"></div>
+  <div class="analysis-label">이번 달 지출 목표 금액</div>
+  <input id="goalInput" type="number" min="0" placeholder="예: 500000">
+  <button class="primary" onclick="saveGoal()">소비 목표 설정하기</button>
+ </div>
+
  <div class="card">
   <div class="card-title">소비 분석</div>
   <div id="categories"></div>
  </div>
 
- <!-- 4.0 전월 대비 분석 -->
  <div class="card">
   <div class="card-title">이번 달 소비 리포트</div>
   <div class="analysis-grid">
@@ -144,23 +185,18 @@ button.secondary{width:100%;padding:13px;border:1px solid #dce4f0;border-radius:
     <div class="analysis-caption" id="topCategoryCaption">카테고리별 지출 기준</div>
    </div>
   </div>
-
   <div class="analysis-divider"></div>
-
   <div class="analysis-label" style="margin-bottom:10px">가장 큰 단일 지출</div>
   <div id="largestExpense" class="best-expense">
    <span class="analysis-caption">아직 지출 기록이 없습니다.</span>
   </div>
-
   <div class="analysis-divider"></div>
-
   <div class="analysis-label" style="margin-bottom:10px">소비 요약</div>
   <div id="spendingInsight" class="insight">
    거래를 등록하면 이번 달 소비 요약을 보여드릴게요.
   </div>
  </div>
 
- <!-- 4.0 최근 6개월 추이 -->
  <div class="card">
   <div class="card-title">최근 6개월 지출 추이</div>
   <div class="section-label">월별 총 지출 비교</div>
@@ -223,9 +259,11 @@ function readStoredData(key,fallback){
 
 let data=readStoredData("myBudgetData",[]);
 let budgets=readStoredData("myBudgetBudgets",{});
+let goals=readStoredData("myBudgetGoals",{});
 
 if(!Array.isArray(data))data=[];
 if(!budgets||typeof budgets!=="object"||Array.isArray(budgets))budgets={};
+if(!goals||typeof goals!=="object"||Array.isArray(goals))goals={};
 
 let now=new Date();
 let selectedMonth=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
@@ -268,15 +306,74 @@ function changeMonth(n){
 function saveBudget(){
  let raw=document.getElementById("budget").value;
  let v=Number(raw);
-
  if(raw.trim()===""||!Number.isFinite(v)||v<0){
   alert("0 이상의 예산 금액을 입력해 주세요.");
   return;
  }
-
  budgets[selectedMonth]=v;
  localStorage.setItem("myBudgetBudgets",JSON.stringify(budgets));
  render();
+}
+
+/* 5.0 소비 목표 저장 */
+function saveGoal(){
+ let raw=document.getElementById("goalInput").value;
+ let value=Number(raw);
+
+ if(raw.trim()===""||!Number.isFinite(value)||value<=0){
+  alert("0보다 큰 소비 목표 금액을 입력해 주세요.");
+  return;
+ }
+
+ goals[selectedMonth]=value;
+ localStorage.setItem("myBudgetGoals",JSON.stringify(goals));
+ render();
+ alert("이번 달 소비 목표를 저장했습니다.");
+}
+
+/* 5.0 소비 목표 화면 */
+function renderGoal(expenseTotal){
+ let goal=Number(goals[selectedMonth])||0;
+ let spent=expenseTotal;
+
+ document.getElementById("goalSpent").textContent=money(spent);
+ document.getElementById("goalInput").value=goal||"";
+
+ let remaining=document.getElementById("goalRemaining");
+ let rateText=document.getElementById("goalRate");
+ let progress=document.getElementById("goalProgress");
+ let status=document.getElementById("goalStatus");
+
+ progress.className="";
+ progress.style.width="0%";
+ status.className="goal-status";
+
+ if(goal<=0){
+  remaining.textContent="목표 미설정";
+  rateText.textContent="목표 미설정";
+  status.textContent="이번 달 소비 목표를 설정해 보세요. 목표를 설정하면 지출 진행률과 소비 경고를 확인할 수 있어요.";
+  return;
+ }
+
+ let rate=spent/goal*100;
+ let left=goal-spent;
+
+ remaining.textContent=left>=0?money(left):money(Math.abs(left))+" 초과";
+ rateText.textContent=rate.toFixed(1)+"%";
+
+ progress.style.width=Math.min(rate,100)+"%";
+
+ if(rate>=100){
+  progress.classList.add("danger");
+  status.classList.add("danger");
+  status.textContent="목표 금액을 초과했어요! 목표보다 "+money(spent-goal)+" 더 지출했습니다. 추가 소비를 줄여보세요.";
+ }else if(rate>=80){
+  progress.classList.add("warning");
+  status.classList.add("warning");
+  status.textContent="주의! 소비 목표의 "+rate.toFixed(1)+"%를 사용했어요. 남은 목표 금액은 "+money(left)+"입니다.";
+ }else{
+  status.textContent="좋아요! 소비 목표의 "+rate.toFixed(1)+"%를 사용했어요. 목표까지 "+money(left)+" 남았습니다.";
+ }
 }
 
 function resetTransactionForm(){
@@ -346,15 +443,16 @@ function removeTransaction(id){
  render();
 }
 
-/* 백업 기능 */
+/* 백업 기능: 소비 목표도 함께 보관 */
 function backupData(){
  try{
   const backup={
    app:"MY BUDGET",
-   version:1,
+   version:2,
    createdAt:new Date().toISOString(),
    transactions:data,
-   budgets:budgets
+   budgets:budgets,
+   goals:goals
   };
 
   const json=JSON.stringify(backup,null,2);
@@ -375,7 +473,7 @@ function backupData(){
  }
 }
 
-/* 복원 기능 */
+/* 복원 기능: 구버전 백업도 지원 */
 function restoreData(event){
  const file=event.target.files&&event.target.files[0];
  if(!file)return;
@@ -410,21 +508,33 @@ function restoreData(event){
     Number(value)>=0
    );
 
-   if(!validTransactions||!validBudgets){
+   const restoredGoals=backup.goals||{};
+   const validGoals=restoredGoals&&
+    typeof restoredGoals==="object"&&
+    !Array.isArray(restoredGoals)&&
+    Object.entries(restoredGoals).every(([month,value])=>
+     /^\d{4}-\d{2}$/.test(month)&&
+     Number.isFinite(Number(value))&&
+     Number(value)>0
+    );
+
+   if(!validTransactions||!validBudgets||!validGoals){
     throw new Error("백업 데이터 형식 오류");
    }
 
    const ok=confirm(
-    "백업 파일을 복원할까요?\n\n현재 거래 내역과 예산은 백업 파일의 내용으로 교체됩니다."
+    "백업 파일을 복원할까요?\n\n현재 거래 내역과 예산, 소비 목표가 백업 파일의 내용으로 교체됩니다."
    );
 
    if(!ok)return;
 
    localStorage.setItem("myBudgetData",JSON.stringify(backup.transactions));
    localStorage.setItem("myBudgetBudgets",JSON.stringify(backup.budgets));
+   localStorage.setItem("myBudgetGoals",JSON.stringify(restoredGoals));
 
    data=backup.transactions;
    budgets=backup.budgets;
+   goals=restoredGoals;
    editingId=null;
    resetTransactionForm();
 
@@ -609,6 +719,9 @@ function render(){
  document.getElementById("remaining").textContent=money(remaining);
  document.getElementById("progress").style.width=Math.min(rate,100)+"%";
  document.getElementById("progress").style.background=rate>100?"#e45b70":"linear-gradient(90deg,#3978e8,#65a4ff)";
+
+ /* 5.0 목표 현황 갱신 */
+ renderGoal(exp);
 
  let totals={};
  list.filter(x=>x.type==="expense").forEach(x=>{
