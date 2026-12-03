@@ -89,6 +89,7 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
 .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));}.tabs .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:54px;padding:2px 0;background:transparent!important;color:var(--muted);border:0;box-shadow:none;font-size:11px;line-height:1.3}.nav-symbol{display:grid;place-items:center;width:44px;height:29px;border-radius:12px}.nav-symbol svg{width:22px;height:22px}.tabs .tab.active{color:#174c38;font-weight:750}.tabs .tab.active .nav-symbol{background:#dcebe1}body.dark .tabs .tab.active{color:#dcebe1}body.dark .tabs .tab.active .nav-symbol{background:#315c49}body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
 #transactionForm label{display:block;font-size:12px;font-weight:650;margin-top:14px;color:var(--muted)}.trade-types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 18px}.trade-types button,.quick-categories button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:12px;min-height:44px;padding:8px}.trade-types button[aria-pressed=true],.quick-categories button[aria-pressed=true]{background:#dcebe1;color:#174c38;border-color:#91b6a0;font-weight:750}body.dark .trade-types button[aria-pressed=true],body.dark .quick-categories button[aria-pressed=true]{background:#315c49;color:#e2f1e5}.trade-amount{display:flex;align-items:center;gap:8px;min-width:0;border-bottom:2px solid var(--line);padding:4px 0}.trade-amount #amount{font-size:32px;font-weight:750;min-width:0;flex:1;width:0;border:0;background:transparent;margin:0;padding:8px 0;color:var(--text)}.trade-amount span{font-weight:650}.quick-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}.quick-categories button{overflow-wrap:anywhere;font-size:13px}#transactionForm #submitBtn{min-height:52px;margin-top:16px}
 .tx-overview{margin:12px 0}.tx-overview .grid2{margin-top:8px}.tx-group{margin-top:20px}.tx-day{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--line)}.tx-day strong{font-size:13px}.tx-day span{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.tx-entry{margin:0;padding:0;border:0;border-bottom:1px solid var(--line);background:transparent}.tx-summary{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;align-items:center;gap:8px;min-height:60px;padding:10px 0;list-style:none;cursor:pointer}.tx-summary::-webkit-details-marker{display:none}.tx-description,.tx-title{min-width:0;overflow-wrap:anywhere}.tx-summary .tx-value{font-size:14px;max-width:42vw;overflow-wrap:anywhere;text-align:right}.tx-chevron{color:var(--muted);text-align:center}.tx-entry[open] .tx-chevron{transform:rotate(180deg)}.tx-entry .tx-actions{display:flex;justify-content:flex-end;gap:8px;padding:0 0 10px}.tx-entry .mini{min-height:44px;min-width:64px}
+.allocation-hero{padding:16px;border-radius:16px;background:var(--bg);margin:12px 0}.allocation-hero>span{font-size:12px;color:var(--muted)}.allocation-hero>strong{display:block;font-size:28px;margin:6px 0 14px;overflow-wrap:anywhere}.allocation-hero .metric strong{overflow-wrap:anywhere}.allocation-hero .progress{margin-top:14px}#plan .card-title{font-size:17px}#plan input,#plan select{min-width:0;max-width:100%}#plan .row{flex-wrap:wrap;gap:6px}#plan .row strong{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -196,8 +197,16 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
   </div>
  </section>
 
- <section id="plan" class="section"><div class="card"><div class="card-title">월 예산 설정</div>   <input id="budgetInput" type="number" min="0" step="1" placeholder="이번 달 예산">
-   <button class="primary" onclick="saveBudget()">예산 저장</button></div><div class="card"><div class="card-title">이번 달 소비 목표</div>
+ <section id="plan" class="section"><div class="card"><div class="card-title">1. 전체 예산</div><p class="note">이번 달 지출에 사용할 전체 한도입니다.</p><div class="allocation-hero"><span>월 예산</span><strong id="planTotal">미설정</strong><div class="grid2"><div class="metric"><span>배분한 예산</span><strong id="planAllocated">0원</strong></div><div class="metric"><span id="planRemainingLabel">미배분 예산</span><strong id="planRemaining">—</strong></div></div><div class="progress"><div id="allocationBar"></div></div><p id="allocationNote" class="note"></p></div><details><summary>월 예산 변경</summary>   <input id="budgetInput" type="number" min="0" step="1" placeholder="이번 달 예산">
+   <button class="primary" onclick="saveBudget()">예산 저장</button></details></div><div class="card">
+   <div class="card-title">2. 카테고리별 배분</div><p class="note">전체 예산을 용도별로 나누고 사용 현황을 확인하세요.</p><p class="note" id="unallocatedSpend"></p>
+   <select id="categoryBudgetName"></select>
+   <input id="categoryBudgetInput" type="number" min="1" step="1" placeholder="카테고리 예산 금액">
+   <button class="primary" onclick="saveCategoryBudget()">카테고리 예산 설정</button>
+   <div id="categoryBudgets"></div>
+  </div>
+
+<div class="card"><div class="card-title">3. 소비 목표</div><p class="note">전체 예산과 별도로 실제 지출을 줄이기 위한 선택 목표입니다.</p>
    <div class="grid2">
     <div class="metric"><span>현재 지출</span><strong id="goalSpent">0원</strong></div>
     <div class="metric"><span>목표까지 남은 금액</span><strong id="goalLeft">미설정</strong></div>
@@ -208,15 +217,7 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
    <button class="primary" onclick="saveGoal()">소비 목표 저장</button>
   </div>
 
-  <div class="card">
-   <div class="card-title">카테고리별 예산</div>
-   <select id="categoryBudgetName"></select>
-   <input id="categoryBudgetInput" type="number" min="1" step="1" placeholder="카테고리 예산 금액">
-   <button class="primary" onclick="saveCategoryBudget()">카테고리 예산 설정</button>
-   <div id="categoryBudgets"></div>
-  </div>
-
-</section><section id="assets" class="section">
+  </section><section id="assets" class="section">
   <div class="card">
    <div class="card-title">나의 순자산</div>
    <div class="grid2">
@@ -476,6 +477,8 @@ function saveCategoryBudget(){
  categoryBudgets[selectedMonth][cat]=Number(raw);
  if(saveAll())render();
 }
+function allocationSummary(budget,limits,list){const allocated=Object.values(limits).reduce((s,v)=>s+Number(v),0);return {allocated,remaining:budget>0?budget-allocated:null,unplanned:list.filter(x=>x.type==="expense"&&!Object.prototype.hasOwnProperty.call(limits,x.category)).reduce((s,x)=>s+Number(x.amount),0)};}
+function renderAllocation(list,budget,goal){const p=allocationSummary(budget,categoryBudgets[selectedMonth]||{},list);$("planTotal").textContent=budget?money(budget):"미설정";$("planAllocated").textContent=money(p.allocated);$("planRemainingLabel").textContent=p.remaining!==null&&p.remaining<0?"초과 배분":"미배분 예산";$("planRemaining").textContent=p.remaining===null?"—":money(Math.abs(p.remaining));$("allocationBar").style.width=budget?Math.min(100,p.allocated/budget*100)+"%":"0%";$("allocationBar").style.background=p.remaining<0?"#df536c":"";$("allocationNote").textContent=!budget?"전체 예산을 먼저 설정하면 배분 비율을 확인할 수 있습니다.":p.remaining<0?"전체 예산보다 "+money(-p.remaining)+" 더 배분했습니다.":p.remaining===0?"전체 예산을 배분했습니다.":"아직 "+money(p.remaining)+"을 배분할 수 있습니다.";$("unallocatedSpend").textContent="예산 미설정 카테고리 지출: "+money(p.unplanned);if(budget&&goal>budget)$("goalStatus").textContent+=" 소비 목표가 전체 예산보다 높습니다.";}
 function renderCategoryBudgets(){
  const box=$("categoryBudgets");box.innerHTML="";
  const obj=categoryBudgets[selectedMonth]||{};
@@ -489,8 +492,8 @@ function renderCategoryBudgets(){
   line.append(name,val);
   const bar=document.createElement("div");bar.className="progress";
   const fill=document.createElement("div");fill.style.width=Math.min(100,limit>0?spent/limit*100:0)+"%";
-  if(spent>limit)fill.style.background="#df536c";
-  bar.append(fill);row.append(line,bar);
+  if(spent>limit)fill.style.background="#df536c";else if(spent>=limit*.8)fill.style.background="#b77b35";
+  const status=document.createElement("p");status.className="note";status.textContent=spent>limit?"초과 "+money(spent-limit):spent===limit?"예산 소진":(spent>=limit*.8?"주의 · ":"")+"남은 예산 "+money(limit-spent);bar.append(fill);row.append(line,bar,status);
   const remove=document.createElement("button");remove.className="mini del";remove.textContent="예산 삭제";
   remove.onclick=()=>{
    if(!confirm(cat+" 예산을 삭제할까요?"))return;
@@ -792,6 +795,7 @@ function render(){
  const today=localDate();const forecastExpense=selectedMonth===today.slice(0,7)?list.filter(x=>x.type==="expense"&&x.date<=today).reduce((a,x)=>a+Number(x.amount),0):exp;const f=forecast(selectedMonth,forecastExpense,budget);$("dailySpend").textContent=f?money(f.daily):"-";$("projectedSpend").textContent=f?money(f.projected):"-";$("dailyBudget").textContent=f&&f.dailyBudget!==null?money(f.dailyBudget-(exp-forecastExpense)/Math.max(1,f.remaining)):"-";$("expenseDelta").textContent=money(exp-monthExpense(monthKey(-1)));$("forecastNote").textContent="현재까지의 지출 속도를 기준으로 한 단순 추정입니다. 미래 달은 표시하지 않습니다.";$("customCategoryList").textContent=customCategories.join(" · ")||"추가된 카테고리 없음";const snap=read(EXTRA.snapshot,null);$("snapshotStatus").textContent=snap?"직전 저장 상태 복구 가능 (기기 내부)":"아직 자동 복구 기록 없음";
  syncTradeUI();
  renderPace(exp,budget);
+ renderAllocation(list,budget,goal);
  renderCategoryBudgets();
  renderAnalytics(list,exp);
  renderTransactions();
