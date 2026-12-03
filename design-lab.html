@@ -858,7 +858,7 @@ function validateBackup(b){
  }
  if((b.savings||[]).some(x=>!validObject(x)||!x.name||!validAmount(x.target,1)||!validAmount(x.current??0,0)))return false;
  if((b.assets||[]).some(x=>!validObject(x)||!x.name||!["asset","debt"].includes(x.type)||!validAmount(x.amount,0)))return false;
- if((b.repeats||[]).some(x=>!validObject(x)||!["income","expense"].includes(x.type)||!validAmount(x.amount,1)||!["monthly","weekly"].includes(x.frequency)))return false;
+ if((b.repeats||[]).some(x=>!validObject(x)||!["income","expense"].includes(x.type)||!validAmount(x.amount,1)||!["monthly","weekly"].includes(x.frequency)||(x.frequency==="monthly"&&(!Number.isInteger(x.dayOfMonth)||x.dayOfMonth<1||x.dayOfMonth>31))||(x.frequency==="weekly"&&(!Number.isInteger(x.dayOfWeek)||x.dayOfWeek<0||x.dayOfWeek>6))))return false;
  return true;
 }
 function restoreData(event){
