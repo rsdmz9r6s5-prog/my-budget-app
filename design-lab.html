@@ -85,6 +85,7 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px));font-variant-n
 input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left;min-width:0;margin:0}input[type=date]::-webkit-datetime-edit{min-width:0;max-width:100%;padding:0}.card,.grid2,.inline-form{min-width:0}
 #transactionForm .date-field{display:grid;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;max-width:100%;overflow:hidden;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px;background:#fbfcfe}#transactionForm #date{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;border:0!important;padding:12px 8px!important;box-sizing:border-box!important;display:block;min-height:46px}body.dark #transactionForm .date-field{background:#263449}#transactionForm .date-field:focus-within{outline:2px solid var(--blue)}
 .tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding-left:8px;padding-right:8px}.tab{font-size:12px;min-width:0}body[data-tab="plan"] .balance-card,body[data-tab="manage"] .balance-card,body[data-tab="assets"] .balance-card,body[data-tab="settings"] .balance-card{display:none}body[data-tab="assets"] .month,body[data-tab="settings"] .month{display:none}
+.pace-label{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#e2f1e5;margin-top:12px}.pace-label+.progress{margin:7px 0 14px}.time-track div{background:#b9c9c4!important}.pace-message{font-size:13px;line-height:1.6;color:#e2f1e5;margin:16px 0}.pace-daily{border-top:1px solid #ffffff30;padding-top:16px;display:grid;gap:6px}.pace-daily span,.pace-daily small{font-size:12px;color:#d1e4da}.pace-daily strong{font-size:26px;letter-spacing:-.5px;overflow-wrap:anywhere}#home>.card:first-child .card-title{margin-bottom:0}#home>.card:first-child .row{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -118,7 +119,7 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
 
  <section id="home" class="section active">
   <div class="card">
-   <div class="row"><div class="card-title">이번 달 사용 가능 예산</div><span class="pill" id="budgetRate">0% 사용</span></div><strong id="budgetLeft">0원</strong><div class="progress"><div id="budgetBar"></div></div>
+   <div class="row"><div class="card-title">이번 달 사용 가능 예산</div><span class="pill" id="budgetRate">0% 사용</span></div><strong id="budgetLeft">0원</strong><div class="pace-label"><span>예산 사용</span><span id="paceSpent">—</span></div><div class="progress"><div id="budgetBar"></div></div><div class="pace-label"><span>월 경과</span><span id="paceTime">—</span></div><div class="progress time-track"><div id="timeBar"></div></div><p id="paceMessage" class="pace-message" role="status"></p><div class="pace-daily"><span>내일부터 하루 사용 가능 예산</span><strong id="paceDaily">—</strong><small id="paceDays"></small></div>
 
   </div>
 
@@ -757,6 +758,8 @@ function renderAnalytics(list,expense){
   row.append(label,track,val);trend.append(row);
  });
 }
+function budgetPace(key,expense,budget,today){const [y,m]=key.split("-").map(Number),days=new Date(y,m,0).getDate(),current=today.slice(0,7),elapsed=key<current?days:key>current?0:Number(today.slice(8)),remaining=days-elapsed;return {elapsed,days,remaining,time:elapsed/days*100,used:budget>0?expense/budget*100:null,left:budget>0?budget-expense:null,daily:budget>0&&key===current&&remaining>0?Math.max(0,(budget-expense)/remaining):null};}
+function renderPace(exp,budget){const today=localDate(),p=budgetPace(selectedMonth,exp,budget,today),current=selectedMonth===today.slice(0,7);$("paceSpent").textContent=p.used===null?"미설정":p.used.toFixed(1)+"%";$("paceTime").textContent=p.elapsed+" / "+p.days+"일";$("timeBar").style.width=p.time+"%";$("budgetLeft").textContent=p.left===null?"예산 미설정":money(p.left);$("budgetRate").textContent=p.used===null?"미설정":p.used.toFixed(1)+"% 사용";$("paceDaily").textContent=p.daily===null?"—":money(Math.floor(p.daily));$("paceDays").textContent=current?p.remaining+"일 남음": "현재 월에서만 제공";$("paceMessage").textContent=p.used===null?"예산 메뉴에서 월 예산을 설정해 주세요.":p.used>100?"예산을 "+money(-p.left)+" 초과했습니다.":!current?"선택한 월의 예산 사용 현황입니다.":p.used>p.time?"월 경과율보다 예산 사용률이 높습니다.": "월 경과율 이내로 예산을 사용하고 있습니다.";}
 function render(){
  const list=data.filter(x=>String(x.date||"").startsWith(selectedMonth));
  const inc=list.filter(x=>x.type==="income").reduce((s,x)=>s+Number(x.amount),0);
@@ -784,6 +787,7 @@ function render(){
  else if(exp/goal>=.8){$("goalStatus").classList.add("warn");$("goalStatus").textContent="주의: 소비 목표의 80% 이상을 사용했습니다.";}
  else $("goalStatus").textContent="좋아요! 목표까지 "+money(goal-exp)+" 남았습니다.";
  const today=localDate();const forecastExpense=selectedMonth===today.slice(0,7)?list.filter(x=>x.type==="expense"&&x.date<=today).reduce((a,x)=>a+Number(x.amount),0):exp;const f=forecast(selectedMonth,forecastExpense,budget);$("dailySpend").textContent=f?money(f.daily):"-";$("projectedSpend").textContent=f?money(f.projected):"-";$("dailyBudget").textContent=f&&f.dailyBudget!==null?money(f.dailyBudget-(exp-forecastExpense)/Math.max(1,f.remaining)):"-";$("expenseDelta").textContent=money(exp-monthExpense(monthKey(-1)));$("forecastNote").textContent="현재까지의 지출 속도를 기준으로 한 단순 추정입니다. 미래 달은 표시하지 않습니다.";$("customCategoryList").textContent=customCategories.join(" · ")||"추가된 카테고리 없음";const snap=read(EXTRA.snapshot,null);$("snapshotStatus").textContent=snap?"직전 저장 상태 복구 가능 (기기 내부)":"아직 자동 복구 기록 없음";
+ renderPace(exp,budget);
  renderCategoryBudgets();
  renderAnalytics(list,exp);
  renderTransactions();
