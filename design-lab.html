@@ -84,6 +84,7 @@ body.dark{--bg:#111827;--text:#e5eaf3;--muted:#aab8cc;--line:#344155;--blue:#315
 body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px));font-variant-numeric:tabular-nums}header{background:transparent;color:var(--text);max-width:680px;margin:auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 0;border-radius:0}.logo{font-size:21px;letter-spacing:-.8px}.tag{color:var(--muted);font-size:10px;letter-spacing:1px}#themeToggle{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:50%;width:44px;height:44px;font-size:22px;float:right;margin-top:5px}.balance-card{background:transparent;padding:14px 0;margin:8px 0;border-bottom:1px solid var(--line);border-radius:0}.balance-card .muted{color:var(--muted)}.balance{font-size:27px;margin:5px 0 10px}.stat{background:transparent;padding:0}.stat strong{font-size:16px}.stats{gap:20px}main{padding:0 20px}.month{margin:10px 0 18px}.month button{background:transparent;border:1px solid var(--line);border-radius:50%;width:44px;padding:0}.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,680px);z-index:10;background:var(--bg);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));margin:0;gap:6px}.tab{border:0;background:transparent;border-radius:12px;font-size:13px;min-height:52px}.tab.active{background:#dce9df;color:#194b3d}.card{border-radius:18px;box-shadow:none;border:1px solid var(--line);padding:20px;margin-bottom:14px}.card-title{font-size:16px;letter-spacing:-.3px}.card-title,.small{line-height:1.5}#home>.card:first-child{background:#173e35;color:#fff;border:0;padding:24px}#budgetLeft{display:block;font-size:clamp(27px,8vw,40px);letter-spacing:-1.2px;overflow-wrap:anywhere;margin:8px 0 16px}#home>.card:first-child .pill{background:#ffffff20;color:white}#home>.card:first-child .progress{background:#ffffff30}#home>.card:first-child .progress div{background:#b7db9e}#home>.card:first-child summary{color:#e2f1e5}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650;font-size:14px}summary:after{content:'＋';margin-left:auto}details[open]>summary:after{content:'−'}.primary{min-height:48px;background:var(--blue)}.secondary,.danger-btn{min-height:44px}.metric{background:var(--bg);padding:12px}.metric span,.small,.note{font-size:12px;color:var(--muted)}input,select{font-size:16px;min-height:46px;border-radius:10px}body.dark{--bg:#151e1c;--text:#e8f1eb;--muted:#b0c4b9;--line:#394a43;--blue:#34705e}body.dark .card{background:#202d28}body.dark .tab.active{background:#36584a;color:#fff}body.dark .metric{background:#26382f}body.dark .balance-card .muted{color:var(--muted)}.ad-slot[hidden]{display:none!important}
 input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left;min-width:0;margin:0}input[type=date]::-webkit-datetime-edit{min-width:0;max-width:100%;padding:0}.card,.grid2,.inline-form{min-width:0}
 #transactionForm .date-field{display:grid;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;max-width:100%;overflow:hidden;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px;background:#fbfcfe}#transactionForm #date{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;border:0!important;padding:12px 8px!important;box-sizing:border-box!important;display:block;min-height:46px}body.dark #transactionForm .date-field{background:#263449}#transactionForm .date-field:focus-within{outline:2px solid var(--blue)}
+.tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding-left:8px;padding-right:8px}.tab{font-size:12px;min-width:0}body[data-tab="plan"] .balance-card,body[data-tab="manage"] .balance-card,body[data-tab="assets"] .balance-card,body[data-tab="settings"] .balance-card{display:none}body[data-tab="assets"] .month,body[data-tab="settings"] .month{display:none}
 </style>
 </head>
 <body>
@@ -110,39 +111,19 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
  </div>
 
  <div class="tabs">
-  <button class="tab active" onclick="showTab('home',this)">대시보드</button>
-  <button class="tab" onclick="showTab('manage',this)">거래 관리</button>
-  <button class="tab" onclick="showTab('assets',this)">자산 관리</button>
+  <button class="tab active" onclick="showTab('home',this)">홈</button>
+  <button class="tab" onclick="showTab('manage',this)">거래</button>
+  <button class="tab" onclick="showTab('plan',this)">예산</button><button class="tab" onclick="showTab('assets',this)">자산</button><button class="tab" onclick="showTab('settings',this)">설정</button>
  </div>
 
  <section id="home" class="section active">
   <div class="card">
    <div class="row"><div class="card-title">이번 달 사용 가능 예산</div><span class="pill" id="budgetRate">0% 사용</span></div><strong id="budgetLeft">0원</strong><div class="progress"><div id="budgetBar"></div></div>
-   <details><summary>월 예산 설정</summary><input id="budgetInput" type="number" min="0" step="1" placeholder="이번 달 예산">
-   <button class="primary" onclick="saveBudget()">예산 저장</button></details>
+
   </div>
 
   <div class="card">
-   <div class="card-title">지출 전망</div><div class="grid2"><div class="metric"><span>일평균 지출</span><strong id="dailySpend">-</strong></div><div class="metric"><span>예상 월말 지출</span><strong id="projectedSpend">-</strong></div><div class="metric"><span>남은 일일 예산</span><strong id="dailyBudget">-</strong></div><div class="metric"><span>전월 지출 차이</span><strong id="expenseDelta">-</strong></div></div><p class="note" id="forecastNote"></p></div><div class="card"><div class="card-title">이번 달 소비 목표</div>
-   <div class="grid2">
-    <div class="metric"><span>현재 지출</span><strong id="goalSpent">0원</strong></div>
-    <div class="metric"><span>목표까지 남은 금액</span><strong id="goalLeft">미설정</strong></div>
-   </div>
-   <div class="progress"><div id="goalBar"></div></div>
-   <div id="goalStatus" class="goal-status">소비 목표를 설정해 보세요.</div>
-   <input id="goalInput" type="number" min="1" step="1" placeholder="월 소비 목표 금액">
-   <button class="primary" onclick="saveGoal()">소비 목표 저장</button>
-  </div>
-
-  <div class="card">
-   <div class="card-title">카테고리별 예산</div>
-   <select id="categoryBudgetName"></select>
-   <input id="categoryBudgetInput" type="number" min="1" step="1" placeholder="카테고리 예산 금액">
-   <button class="primary" onclick="saveCategoryBudget()">카테고리 예산 설정</button>
-   <div id="categoryBudgets"></div>
-  </div>
-
-  <div class="card">
+   <div class="card-title">지출 전망</div><div class="grid2"><div class="metric"><span>일평균 지출</span><strong id="dailySpend">-</strong></div><div class="metric"><span>예상 월말 지출</span><strong id="projectedSpend">-</strong></div><div class="metric"><span>남은 일일 예산</span><strong id="dailyBudget">-</strong></div><div class="metric"><span>전월 지출 차이</span><strong id="expenseDelta">-</strong></div></div><p class="note" id="forecastNote"></p></div>  <div class="card">
    <div class="card-title">소비 분석</div>
    <div id="categories"></div>
    <div class="grid2">
@@ -154,15 +135,6 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
    <p class="note" id="spendInsight"></p><div id="monthlyTrend"></div>
   </div>
 
-  <div class="card">
-   <div class="card-title">저축 목표</div>
-   <input id="savingName" maxlength="40" placeholder="목표 이름 (예: 여행 자금)">
-   <input id="savingTarget" type="number" min="1" step="1" placeholder="목표 금액">
-   <label for="savingDeadline">목표 날짜 (선택)</label><input id="savingDeadline" type="date"><input id="savingCurrent" type="number" min="0" step="1" placeholder="처음 모은 금액 (선택)">
-   <p class="note">목표를 만든 뒤에는 저축할 때마다 금액을 추가할 수 있어요.</p>
-   <button class="primary" onclick="addSavingGoal()">저축 목표 추가</button>
-   <div id="savingGoals"></div>
-  </div>
  </section>
 
  <section id="manage" class="section">
@@ -178,8 +150,7 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
    <button class="secondary hidden" id="cancelEdit" onclick="resetForm()">수정 취소</button>
   </div>
 
-  <div class="card">
-   <div class="card-title">사용자 카테고리</div><input id="customCategory" maxlength="20" placeholder="새 카테고리 이름"><button class="secondary" onclick="addCategory()">카테고리 추가</button><div id="customCategoryList"></div></div><div class="card"><div class="card-title">거래 검색 및 필터</div>
+<div class="card"><div class="card-title">거래 검색 및 필터</div>
    <input id="searchInput" maxlength="80" placeholder="거래 내용 또는 카테고리 검색" oninput="renderTransactions()">
    <div class="grid2">
     <select id="filterType" onchange="renderTransactions()">
@@ -221,7 +192,27 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
   </div>
  </section>
 
- <section id="assets" class="section">
+ <section id="plan" class="section"><div class="card"><div class="card-title">월 예산 설정</div>   <input id="budgetInput" type="number" min="0" step="1" placeholder="이번 달 예산">
+   <button class="primary" onclick="saveBudget()">예산 저장</button></div><div class="card"><div class="card-title">이번 달 소비 목표</div>
+   <div class="grid2">
+    <div class="metric"><span>현재 지출</span><strong id="goalSpent">0원</strong></div>
+    <div class="metric"><span>목표까지 남은 금액</span><strong id="goalLeft">미설정</strong></div>
+   </div>
+   <div class="progress"><div id="goalBar"></div></div>
+   <div id="goalStatus" class="goal-status">소비 목표를 설정해 보세요.</div>
+   <input id="goalInput" type="number" min="1" step="1" placeholder="월 소비 목표 금액">
+   <button class="primary" onclick="saveGoal()">소비 목표 저장</button>
+  </div>
+
+  <div class="card">
+   <div class="card-title">카테고리별 예산</div>
+   <select id="categoryBudgetName"></select>
+   <input id="categoryBudgetInput" type="number" min="1" step="1" placeholder="카테고리 예산 금액">
+   <button class="primary" onclick="saveCategoryBudget()">카테고리 예산 설정</button>
+   <div id="categoryBudgets"></div>
+  </div>
+
+</section><section id="assets" class="section">
   <div class="card">
    <div class="card-title">나의 순자산</div>
    <div class="grid2">
@@ -238,9 +229,17 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
    <button class="primary" onclick="addAsset()">항목 추가</button>
    <div id="assetList"></div>
   </div>
- </section>
-
- <div class="card">
+  <div class="card">
+   <div class="card-title">저축 목표</div>
+   <input id="savingName" maxlength="40" placeholder="목표 이름 (예: 여행 자금)">
+   <input id="savingTarget" type="number" min="1" step="1" placeholder="목표 금액">
+   <label for="savingDeadline">목표 날짜 (선택)</label><input id="savingDeadline" type="date"><input id="savingCurrent" type="number" min="0" step="1" placeholder="처음 모은 금액 (선택)">
+   <p class="note">목표를 만든 뒤에는 저축할 때마다 금액을 추가할 수 있어요.</p>
+   <button class="primary" onclick="addSavingGoal()">저축 목표 추가</button>
+   <div id="savingGoals"></div>
+  </div>
+ </section><section id="settings" class="section">  <div class="card">
+   <div class="card-title">사용자 카테고리</div><input id="customCategory" maxlength="20" placeholder="새 카테고리 이름"><button class="secondary" onclick="addCategory()">카테고리 추가</button><div id="customCategoryList"></div></div> <div class="card">
   <details><summary>백업 및 데이터 관리</summary>
   <p class="note">거래·예산·소비 목표·자산·저축 목표·고정 항목을 JSON 파일로 백업합니다. 복원하면 현재 데이터가 백업 내용으로 교체됩니다.</p>
   <p class="note" id="snapshotStatus"></p><button class="secondary" onclick="restoreSnapshot()">직전 저장 상태 복구</button><button class="primary" onclick="backupData()">전체 데이터 백업</button>
@@ -250,8 +249,10 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
   <button class="danger-btn" onclick="clearAllData()">전체 데이터 초기화</button>
   <p class="note">현재 데이터는 이 브라우저에 저장됩니다. 기기 간 자동 동기화·계정 로그인·은행 연동은 아직 제공하지 않습니다. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 반드시 백업해 주세요.</p></details>
  </div>
+<p class="note"><a href="./privacy.html">개인정보 처리 안내</a> · <a href="./terms.html">이용약관</a> · <a href="./install.html">설치 안내</a></p></section>
+
  <div hidden style="display:none" class="card ad-slot" id="bannerSlot" data-ad-enabled="false" aria-label="광고 준비 영역"><div class="small">광고 영역 · 현재 광고 미활성화</div></div>
- <p class="note"><a href="./privacy.html">개인정보 처리 안내</a> · <a href="./terms.html">이용약관</a> · <a href="./install.html">설치 안내</a></p>
+ 
  <div class="footer">DESIGN LAB · 운영 데이터와 분리된 테스트 공간</div>
 </main>
 
@@ -356,6 +357,7 @@ function showTab(id,button){
  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
  $(id).classList.add("active");
  button.classList.add("active");
+ document.body.dataset.tab=id; window.scrollTo(0,0);
 }
 function allCategories(){return [...new Set([...CATEGORIES,...customCategories,...data.map(x=>x.category),...repeats.map(x=>x.category),...Object.values(categoryBudgets).flatMap(x=>Object.keys(x||{}))].filter(x=>typeof x==="string"&&x))];}
 function addCategory(){const name=$("customCategory").value.trim();if(!name||name.length>20||["all","__proto__","constructor","prototype"].includes(name)||allCategories().includes(name))return alert("중복되지 않는 카테고리 이름을 입력하세요.");customCategories.push(name);if(saveAll()){$("customCategory").value="";fillCategories();render();}else customCategories.pop();}
