@@ -1,0 +1,1 @@
+const fs=require("node:fs");fs.mkdirSync("www",{recursive:true});for(const p of ["index.html","ads.js","manifest.json","icon.svg","privacy.html","terms.html","install.html","sw.js"])fs.copyFileSync(p,"www/"+p);
