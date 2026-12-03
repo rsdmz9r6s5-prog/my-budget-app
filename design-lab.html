@@ -90,6 +90,7 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
 #transactionForm label{display:block;font-size:12px;font-weight:650;margin-top:14px;color:var(--muted)}.trade-types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 18px}.trade-types button,.quick-categories button{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:12px;min-height:44px;padding:8px}.trade-types button[aria-pressed=true],.quick-categories button[aria-pressed=true]{background:#dcebe1;color:#174c38;border-color:#91b6a0;font-weight:750}body.dark .trade-types button[aria-pressed=true],body.dark .quick-categories button[aria-pressed=true]{background:#315c49;color:#e2f1e5}.trade-amount{display:flex;align-items:center;gap:8px;min-width:0;border-bottom:2px solid var(--line);padding:4px 0}.trade-amount #amount{font-size:32px;font-weight:750;min-width:0;flex:1;width:0;border:0;background:transparent;margin:0;padding:8px 0;color:var(--text)}.trade-amount span{font-weight:650}.quick-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}.quick-categories button{overflow-wrap:anywhere;font-size:13px}#transactionForm #submitBtn{min-height:52px;margin-top:16px}
 .tx-overview{margin:12px 0}.tx-overview .grid2{margin-top:8px}.tx-group{margin-top:20px}.tx-day{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--line)}.tx-day strong{font-size:13px}.tx-day span{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.tx-entry{margin:0;padding:0;border:0;border-bottom:1px solid var(--line);background:transparent}.tx-summary{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;align-items:center;gap:8px;min-height:60px;padding:10px 0;list-style:none;cursor:pointer}.tx-summary::-webkit-details-marker{display:none}.tx-description,.tx-title{min-width:0;overflow-wrap:anywhere}.tx-summary .tx-value{font-size:14px;max-width:42vw;overflow-wrap:anywhere;text-align:right}.tx-chevron{color:var(--muted);text-align:center}.tx-entry[open] .tx-chevron{transform:rotate(180deg)}.tx-entry .tx-actions{display:flex;justify-content:flex-end;gap:8px;padding:0 0 10px}.tx-entry .mini{min-height:44px;min-width:64px}
 .allocation-hero{padding:16px;border-radius:16px;background:var(--bg);margin:12px 0}.allocation-hero>span{font-size:12px;color:var(--muted)}.allocation-hero>strong{display:block;font-size:28px;margin:6px 0 14px;overflow-wrap:anywhere}.allocation-hero .metric strong{overflow-wrap:anywhere}.allocation-hero .progress{margin-top:14px}#plan .card-title{font-size:17px}#plan input,#plan select{min-width:0;max-width:100%}#plan .row{flex-wrap:wrap;gap:6px}#plan .row strong{overflow-wrap:anywhere}
+.wealth-main{padding:16px 0}.wealth-main span{display:block;color:var(--muted);font-size:12px}.wealth-main strong{display:block;font-size:32px;letter-spacing:-1px;margin-top:8px;overflow-wrap:anywhere}.wealth-legend{display:flex;justify-content:space-between;font-size:12px;margin:16px 0 6px}.wealth-track{display:flex;overflow:hidden;height:12px;border-radius:8px;background:var(--line)}#wealthAssets{background:#43816a}#wealthDebts{background:#b77b35}.wealth-group{font-size:13px;font-weight:750;padding:12px 0 4px;border-bottom:1px solid var(--line)}#assets .transaction>div:first-child{min-width:0;overflow-wrap:anywhere}#assets .row{flex-wrap:wrap;gap:6px}.saving-remaining{display:block;font-size:20px;margin:12px 0;overflow-wrap:anywhere}#assets .inline-form input{min-width:0;width:0;flex:1}#assets .inline-form button{flex-shrink:0;min-height:44px}#assets details{margin-top:12px}
 </style>
 </head>
 <body>
@@ -219,29 +220,29 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
 
   </section><section id="assets" class="section">
   <div class="card">
-   <div class="card-title">나의 순자산</div>
+   <div class="card-title">나의 순자산</div><div class="wealth-main"><span>자산에서 부채를 뺀 금액</span><strong id="netWorth">0원</strong></div>
    <div class="grid2">
     <div class="metric"><span>총 자산</span><strong id="totalAssets">0원</strong></div>
     <div class="metric"><span>총 부채</span><strong id="totalDebts">0원</strong></div>
    </div>
-   <div class="metric" style="margin-top:10px"><span>순자산</span><strong id="netWorth">0원</strong></div>
+   <div class="wealth-legend"><span>자산</span><span>부채</span></div><div class="wealth-track"><div id="wealthAssets"></div><div id="wealthDebts"></div></div><p class="note" id="wealthNote"></p>
   </div>
   <div class="card">
-   <div class="card-title">자산 및 부채 등록</div>
+   <div class="card-title">자산 및 부채 구성</div><div id="assetList"></div><details><summary>자산·부채 추가</summary>
    <select id="assetType"><option value="asset">자산</option><option value="debt">부채</option></select>
    <input id="assetName" maxlength="40" placeholder="항목 이름 (예: 예금, 적금, 대출)">
    <input id="assetAmount" type="number" min="0" step="1" placeholder="금액">
    <button class="primary" onclick="addAsset()">항목 추가</button>
-   <div id="assetList"></div>
+   </details>
   </div>
   <div class="card">
-   <div class="card-title">저축 목표</div>
+   <div class="card-title">저축 목표</div><p class="note">저축 목표는 별도 기록이며 순자산에 자동 합산되지 않습니다.</p><div id="savingGoals"></div><details><summary>새 저축 목표 만들기</summary>
    <input id="savingName" maxlength="40" placeholder="목표 이름 (예: 여행 자금)">
    <input id="savingTarget" type="number" min="1" step="1" placeholder="목표 금액">
    <label for="savingDeadline">목표 날짜 (선택)</label><input id="savingDeadline" type="date"><input id="savingCurrent" type="number" min="0" step="1" placeholder="처음 모은 금액 (선택)">
    <p class="note">목표를 만든 뒤에는 저축할 때마다 금액을 추가할 수 있어요.</p>
    <button class="primary" onclick="addSavingGoal()">저축 목표 추가</button>
-   <div id="savingGoals"></div>
+   </details>
   </div>
  </section><section id="settings" class="section">  <div class="card">
    <div class="card-title">사용자 카테고리</div><input id="customCategory" maxlength="20" placeholder="새 카테고리 이름"><button class="secondary" onclick="addCategory()">카테고리 추가</button><div id="customCategoryList"></div></div> <div class="card">
@@ -563,7 +564,7 @@ function renderSavings(){
    const old=savings;savings=savings.filter(x=>String(x.id)!==String(s.id));
    if(saveAll())render();else savings=old;
   };
-  const progress=document.createElement("p");progress.className="note";progress.textContent=(Number(s.current||0)/Number(s.target)*100).toFixed(1)+"% 달성"+(s.deadline?" · 목표일 "+s.deadline:"");const estimate=document.createElement("p");estimate.className="note";estimate.textContent="예상 달성일: "+savingEstimate(s)+" (최근 기록 기준 단순 추정)";wrap.append(line,bar,progress,estimate,addRow,edit,del);box.append(wrap);
+  const progress=document.createElement("p");progress.className="note";progress.textContent=(Number(s.current||0)/Number(s.target)*100).toFixed(1)+"% 달성"+(s.deadline?" · 목표일 "+s.deadline:"");const estimate=document.createElement("p");estimate.className="note";estimate.textContent="예상 달성일: "+savingEstimate(s)+" (최근 기록 기준 단순 추정)";const remaining=document.createElement("strong");remaining.className="saving-remaining";remaining.textContent=Number(s.current||0)>=Number(s.target)?"목표 달성":"앞으로 "+money(Number(s.target)-Number(s.current||0));const controls=document.createElement("details");const summary=document.createElement("summary");summary.textContent="저축 금액 추가 · 목표 관리";controls.append(summary,addRow,edit,del);wrap.append(line,remaining,bar,progress,estimate,controls);box.append(wrap);
  });
 }
 
@@ -587,7 +588,8 @@ function renderAssets(){
  const a=assets.filter(x=>x.type==="asset").reduce((s,x)=>s+Number(x.amount),0);
  const d=assets.filter(x=>x.type==="debt").reduce((s,x)=>s+Number(x.amount),0);
  $("totalAssets").textContent=money(a);$("totalDebts").textContent=money(d);$("netWorth").textContent=money(a-d);
- assets.forEach(x=>{
+ const total=a+d;$("wealthAssets").style.width=total?a/total*100+"%":"0%";$("wealthDebts").style.width=total?d/total*100+"%":"0%";$("wealthNote").textContent=!total?"자산과 부채를 등록하면 구성 비율이 표시됩니다.":a===0?"등록된 자산 없이 부채만 있습니다.":"부채는 등록 자산의 "+(d/a*100).toFixed(1)+"%입니다.";
+ for(const kind of ["asset","debt"]){const items=assets.filter(x=>x.type===kind);if(!items.length)continue;const heading=document.createElement("div");heading.className="wealth-group";heading.textContent=(kind==="asset"?"자산":"부채")+" · "+money(kind==="asset"?a:d);box.append(heading);items.forEach(x=>{
   const row=document.createElement("div");row.className="transaction";
   const left=document.createElement("div");left.textContent=(x.type==="asset"?"자산 · ":"부채 · ")+x.name;
   const right=document.createElement("div");right.className="tx-right";
@@ -602,6 +604,7 @@ function renderAssets(){
   const actions=document.createElement("div");actions.className="tx-actions";actions.append(edit,del);
   right.append(value,actions);row.append(left,right);box.append(row);
  });
+ }
  if(!assets.length)box.innerHTML='<div class="empty">자산과 부채를 등록해 보세요.</div>';
 }
 
