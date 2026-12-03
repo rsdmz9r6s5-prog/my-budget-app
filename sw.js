@@ -1,7 +1,7 @@
 
 "use strict";
 
-const CACHE_NAME = "my-budget-pwa-v12";
+const CACHE_NAME = "my-budget-pwa-v12.1";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -40,6 +40,9 @@ self.addEventListener("fetch", event => {
 
   if (url.origin !== self.location.origin) return;
 
+  const root = new URL("./", self.registration.scope);
+  const home = url.pathname === root.pathname || url.pathname === new URL("index.html", root).pathname;
+  if (url.pathname.endsWith("/preview-13.html") || url.pathname.endsWith("/preview-privacy.html")) return;
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
@@ -47,13 +50,13 @@ self.addEventListener("fetch", event => {
           if (response.ok) {
             const copy = response.clone();
             caches.open(CACHE_NAME)
-              .then(cache => cache.put("./index.html", copy));
+              .then(cache => cache.put(home ? "./index.html" : request, copy));
           }
           return response;
         })
         .catch(async () => {
           return await caches.match(request) ||
-                 await caches.match("./index.html");
+                 (home ? await caches.match("./index.html") : Response.error());
         })
     );
     return;
