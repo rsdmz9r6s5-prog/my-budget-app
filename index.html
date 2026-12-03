@@ -805,13 +805,13 @@ function validateBackup(b){
  const validMap=o=>validObject(o)&&Object.entries(o).every(([k,v])=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k)&&validAmount(v,0));
  if(!validMap(b.budgets)||(b.goals!==undefined&&!validMap(b.goals)))return false;
  if(b.goals!==undefined&&!validObject(b.goals))return false;
- if(b.categoryBudgets!==undefined&&!validObject(b.categoryBudgets))return false;
+ if(b.categoryBudgets!==undefined&&(!validObject(b.categoryBudgets)||!Object.entries(b.categoryBudgets).every(([k,v])=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k)&&validObject(v)&&Object.values(v).every(n=>validAmount(n,1)))))return false;
  for(const k of ["savings","assets","repeats"]){
   if(b[k]!==undefined&&!Array.isArray(b[k]))return false;
  }
- if((b.savings||[]).some(x=>!validObject(x)||!x.name||!Number.isFinite(Number(x.target))||Number(x.target)<=0))return false;
- if((b.assets||[]).some(x=>!validObject(x)||!x.name||!["asset","debt"].includes(x.type)||!Number.isFinite(Number(x.amount))||Number(x.amount)<0))return false;
- if((b.repeats||[]).some(x=>!validObject(x)||!["income","expense"].includes(x.type)||!Number.isFinite(Number(x.amount))||Number(x.amount)<=0||!["monthly","weekly"].includes(x.frequency)))return false;
+ if((b.savings||[]).some(x=>!validObject(x)||!x.name||!validAmount(x.target,1)||!validAmount(x.current??0,0)))return false;
+ if((b.assets||[]).some(x=>!validObject(x)||!x.name||!["asset","debt"].includes(x.type)||!validAmount(x.amount,0)))return false;
+ if((b.repeats||[]).some(x=>!validObject(x)||!["income","expense"].includes(x.type)||!validAmount(x.amount,1)||!["monthly","weekly"].includes(x.frequency)))return false;
  return true;
 }
 function restoreData(event){
