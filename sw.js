@@ -1,11 +1,13 @@
 
 "use strict";
 
-const CACHE_NAME = "my-budget-pwa-v12";
+const CACHE_NAME = "my-budget-pwa-v13";
 const APP_FILES = [
   "./",
   "./index.html",
-  "./manifest.json"
+  "./manifest.json",
+  "./icon.svg",
+  "./privacy.html"
 ];
 
 self.addEventListener("install", event => {
