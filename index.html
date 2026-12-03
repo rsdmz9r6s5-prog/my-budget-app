@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
-<title>MY BUDGET 14.0</title>
+<title>MY BUDGET 15.0</title>
 <style>
 :root{--navy:#101b35;--blue:#244b91;--bg:#f3f5fa;--text:#17233d;--muted:#8290a5;--line:#e8edf4;--red:#d94e68;--green:#168b69}
 *{box-sizing:border-box}
@@ -85,7 +85,7 @@ body.dark{--bg:#111827;--text:#e5eaf3;--muted:#aab8cc;--line:#344155;--blue:#315
 <header>
  <div class="top">
   <div class="logo">MY BUDGET.</div>
-  <div><div class="tag">PERSONAL FINANCE 14.0</div><button class="mini" id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 변경">다크 모드</button></div>
+  <div><div class="tag">PERSONAL FINANCE 15.0</div><button class="mini" id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 변경">다크 모드</button></div>
  </div>
  <div class="balance-card">
   <div class="muted">이번 달 수입 - 지출</div>
@@ -247,9 +247,9 @@ body.dark{--bg:#111827;--text:#e5eaf3;--muted:#aab8cc;--line:#344155;--blue:#315
   <button class="danger-btn" onclick="clearAllData()">전체 데이터 초기화</button>
   <p class="note">현재 데이터는 이 브라우저에 저장됩니다. 기기 간 자동 동기화·계정 로그인·은행 연동은 아직 제공하지 않습니다. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 반드시 백업해 주세요.</p>
  </div>
- <div class="card ad-slot" id="bannerSlot" data-ad-enabled="false" aria-label="광고 준비 영역"><div class="small">광고 영역 · 현재 광고 미활성화</div></div>
+ <div class="card ad-slot" id="bannerSlot" data-ad-enabled="false" aria-label="광고 준비 영역"><div class="small" id="adStatus">광고 비활성화</div><button class="mini" id="adTest" onclick="window.budgetAds.test()">테스트 배너 표시</button><button class="mini hidden" id="adHide" onclick="window.budgetAds.hide()">테스트 배너 닫기</button></div>
  <p class="note"><a href="./privacy.html">개인정보 처리 안내</a> · <a href="./terms.html">이용약관</a> · <a href="./install.html">설치 안내</a></p>
- <div class="footer">MY BUDGET 14.0 · 개인 자산 관리 도구</div>
+ <div class="footer">MY BUDGET 15.0 · 개인 자산 관리 도구</div>
 </main>
 
 <script>
@@ -790,7 +790,7 @@ function render(){
 function backupData(){
  const backup={
   app:"MY BUDGET",
-  version:14,
+  version:15,
   createdAt:new Date().toISOString(),
   transactions:data,budgets,goals,categoryBudgets,savings,assets,repeats,customCategories
  };
@@ -890,8 +890,9 @@ toggleRepeatSchedule();
 render();
 </script>
 
+<script src="./ads.js"></script>
 <script>
-if ("serviceWorker" in navigator) {
+if ("serviceWorker" in navigator && !window.Capacitor?.isNativePlatform?.()) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js")
       .catch(error => {
