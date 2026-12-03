@@ -1,3 +1,4 @@
+
 {
   "name": "MY BUDGET",
   "short_name": "MY BUDGET",
@@ -8,5 +9,13 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f3f5fa",
-  "theme_color": "#101b35"
+  "theme_color": "#101b35",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
