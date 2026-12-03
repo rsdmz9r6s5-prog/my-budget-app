@@ -86,6 +86,7 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
 #transactionForm .date-field{display:grid;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;max-width:100%;overflow:hidden;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px;background:#fbfcfe}#transactionForm #date{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;border:0!important;padding:12px 8px!important;box-sizing:border-box!important;display:block;min-height:46px}body.dark #transactionForm .date-field{background:#263449}#transactionForm .date-field:focus-within{outline:2px solid var(--blue)}
 .tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding-left:8px;padding-right:8px}.tab{font-size:12px;min-width:0}body[data-tab="plan"] .balance-card,body[data-tab="manage"] .balance-card,body[data-tab="assets"] .balance-card,body[data-tab="settings"] .balance-card{display:none}body[data-tab="assets"] .month,body[data-tab="settings"] .month{display:none}
 .pace-label{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#e2f1e5;margin-top:12px}.pace-label+.progress{margin:7px 0 14px}.time-track div{background:#b9c9c4!important}.pace-message{font-size:13px;line-height:1.6;color:#e2f1e5;margin:16px 0}.pace-daily{border-top:1px solid #ffffff30;padding-top:16px;display:grid;gap:6px}.pace-daily span,.pace-daily small{font-size:12px;color:#d1e4da}.pace-daily strong{font-size:26px;letter-spacing:-.5px;overflow-wrap:anywhere}#home>.card:first-child .card-title{margin-bottom:0}#home>.card:first-child .row{flex-wrap:wrap}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));}.tabs .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:54px;padding:2px 0;background:transparent!important;color:var(--muted);border:0;box-shadow:none;font-size:11px;line-height:1.3}.nav-symbol{display:grid;place-items:center;width:44px;height:29px;border-radius:12px}.nav-symbol svg{width:22px;height:22px}.tabs .tab.active{color:#174c38;font-weight:750}.tabs .tab.active .nav-symbol{background:#dcebe1}body.dark .tabs .tab.active{color:#dcebe1}body.dark .tabs .tab.active .nav-symbol{background:#315c49}body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
@@ -112,9 +113,9 @@ input[type=date]{display:block;box-sizing:border-box;width:100%;max-width:100%;m
  </div>
 
  <div class="tabs">
-  <button class="tab active" onclick="showTab('home',this)">홈</button>
-  <button class="tab" onclick="showTab('manage',this)">거래</button>
-  <button class="tab" onclick="showTab('plan',this)">예산</button><button class="tab" onclick="showTab('assets',this)">자산</button><button class="tab" onclick="showTab('settings',this)">설정</button>
+  <button class="tab active" onclick="showTab('home',this)" aria-current="page"><span class="nav-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></svg></span><span>홈</span></button>
+  <button class="tab" onclick="showTab('manage',this)" aria-current="false"><span class="nav-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg></span><span>거래</span></button>
+  <button class="tab" onclick="showTab('plan',this)" aria-current="false"><span class="nav-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3a9 9 0 1 0 10 10H11z"/><path d="M14 3v7h7a8 8 0 0 0-7-7z"/></svg></span><span>예산</span></button><button class="tab" onclick="showTab('assets',this)" aria-current="false"><span class="nav-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18m-5 5h5"/></svg></span><span>자산</span></button><button class="tab" onclick="showTab('settings',this)" aria-current="false"><span class="nav-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 3-1 3-3 1-3 3 2 2-2 2 3 3 3 1 1 3h4l1-3 3-1 3-3-2-2 2-2-3-3-3-1-1-3z"/></svg></span><span>설정</span></button>
  </div>
 
  <section id="home" class="section active">
@@ -358,6 +359,7 @@ function showTab(id,button){
  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
  $(id).classList.add("active");
  button.classList.add("active");
+ document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-current",t===button?"page":"false"));
  document.body.dataset.tab=id; window.scrollTo(0,0);
 }
 function allCategories(){return [...new Set([...CATEGORIES,...customCategories,...data.map(x=>x.category),...repeats.map(x=>x.category),...Object.values(categoryBudgets).flatMap(x=>Object.keys(x||{}))].filter(x=>typeof x==="string"&&x))];}
