@@ -1,0 +1,12 @@
+{
+  "name": "MY BUDGET",
+  "short_name": "MY BUDGET",
+  "description": "나만의 개인 예산 및 자산 관리",
+  "lang": "ko-KR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5fa",
+  "theme_color": "#101b35"
+}
