@@ -1,13 +1,13 @@
 
 "use strict";
 
-const CACHE_NAME = "my-budget-pwa-v13";
+const CACHE_NAME = "my-budget-pwa-v14";
 const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon.svg",
-  "./privacy.html"
+  "./privacy.html", "./terms.html", "./install.html"
 ];
 
 self.addEventListener("install", event => {
@@ -44,7 +44,7 @@ self.addEventListener("fetch", event => {
 
   const root = new URL("./", self.registration.scope);
   const home = url.pathname === root.pathname || url.pathname === new URL("index.html", root).pathname;
-  if (url.pathname.endsWith("/preview-13.html") || url.pathname.endsWith("/preview-privacy.html")) return;
+  if (/\/preview-[^/]+\.html$/.test(url.pathname)) return;
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
