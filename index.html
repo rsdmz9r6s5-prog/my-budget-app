@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
-<title>MY BUDGET 13.0</title>
+<title>MY BUDGET 14.0</title>
 <style>
 :root{--navy:#101b35;--blue:#244b91;--bg:#f3f5fa;--text:#17233d;--muted:#8290a5;--line:#e8edf4;--red:#d94e68;--green:#168b69}
 *{box-sizing:border-box}
@@ -78,13 +78,14 @@ label{display:block;font-size:11px;color:var(--muted);margin-top:5px}
 .inline-form button{flex-shrink:0}
 .footer{text-align:center;color:#9aa5b5;font-size:10px;padding:14px 5px}
 @media(max-width:360px){.category-value{width:76px}.balance{font-size:27px}.card{padding:14px}}
+body.dark{--bg:#111827;--text:#e5eaf3;--muted:#aab8cc;--line:#344155;--blue:#315b9c;--green:#65d6a6;--red:#ff9aaa;color-scheme:dark}body.dark .card,body.dark .tab:not(.active),body.dark .month button{background:#1e293b;color:var(--text);border-color:var(--line)}body.dark .metric,body.dark input,body.dark select,body.dark .goal-status{background:#263449;color:var(--text);border-color:var(--line)}body.dark .metric span,body.dark .category-name{color:var(--muted)}body.dark .transaction{border-color:var(--line)}body.dark a{color:#a9caff}button:focus-visible,a:focus-visible{outline:3px solid #759fff;outline-offset:2px}.tab,.mini,.month button{min-height:44px}.category-name{width:76px;overflow-wrap:anywhere}.card{box-shadow:0 4px 18px #18294a0c}.ad-slot{min-height:64px;text-align:center;display:grid;place-items:center}body.dark .warn,body.dark .danger{color:#ffd0a0}
 </style>
 </head>
 <body>
 <header>
  <div class="top">
   <div class="logo">MY BUDGET.</div>
-  <div class="tag">PERSONAL FINANCE 13.0</div>
+  <div><div class="tag">PERSONAL FINANCE 14.0</div><button class="mini" id="themeToggle" onclick="toggleTheme()" aria-label="화면 테마 변경">다크 모드</button></div>
  </div>
  <div class="balance-card">
   <div class="muted">이번 달 수입 - 지출</div>
@@ -119,7 +120,7 @@ label{display:block;font-size:11px;color:var(--muted);margin-top:5px}
   </div>
 
   <div class="card">
-   <div class="card-title">이번 달 소비 목표</div>
+   <div class="card-title">지출 전망</div><div class="grid2"><div class="metric"><span>일평균 지출</span><strong id="dailySpend">-</strong></div><div class="metric"><span>예상 월말 지출</span><strong id="projectedSpend">-</strong></div><div class="metric"><span>남은 일일 예산</span><strong id="dailyBudget">-</strong></div><div class="metric"><span>전월 지출 차이</span><strong id="expenseDelta">-</strong></div></div><p class="note" id="forecastNote"></p></div><div class="card"><div class="card-title">이번 달 소비 목표</div>
    <div class="grid2">
     <div class="metric"><span>현재 지출</span><strong id="goalSpent">0원</strong></div>
     <div class="metric"><span>목표까지 남은 금액</span><strong id="goalLeft">미설정</strong></div>
@@ -147,14 +148,14 @@ label{display:block;font-size:11px;color:var(--muted);margin-top:5px}
     <div class="metric"><span>가장 큰 지출</span><strong id="largestExpense">-</strong></div>
     <div class="metric"><span>최근 6개월 평균</span><strong id="averageExpense">-</strong></div>
    </div>
-   <div id="monthlyTrend"></div>
+   <p class="note" id="spendInsight"></p><div id="monthlyTrend"></div>
   </div>
 
   <div class="card">
    <div class="card-title">저축 목표</div>
    <input id="savingName" maxlength="40" placeholder="목표 이름 (예: 여행 자금)">
    <input id="savingTarget" type="number" min="1" step="1" placeholder="목표 금액">
-   <input id="savingCurrent" type="number" min="0" step="1" placeholder="처음 모은 금액 (선택)">
+   <label for="savingDeadline">목표 날짜 (선택)</label><input id="savingDeadline" type="date"><input id="savingCurrent" type="number" min="0" step="1" placeholder="처음 모은 금액 (선택)">
    <p class="note">목표를 만든 뒤에는 저축할 때마다 금액을 추가할 수 있어요.</p>
    <button class="primary" onclick="addSavingGoal()">저축 목표 추가</button>
    <div id="savingGoals"></div>
@@ -175,7 +176,7 @@ label{display:block;font-size:11px;color:var(--muted);margin-top:5px}
   </div>
 
   <div class="card">
-   <div class="card-title">거래 검색 및 필터</div>
+   <div class="card-title">사용자 카테고리</div><input id="customCategory" maxlength="20" placeholder="새 카테고리 이름"><button class="secondary" onclick="addCategory()">카테고리 추가</button><div id="customCategoryList"></div></div><div class="card"><div class="card-title">거래 검색 및 필터</div>
    <input id="searchInput" maxlength="80" placeholder="거래 내용 또는 카테고리 검색" oninput="renderTransactions()">
    <div class="grid2">
     <select id="filterType" onchange="renderTransactions()">
@@ -239,16 +240,16 @@ label{display:block;font-size:11px;color:var(--muted);margin-top:5px}
  <div class="card">
   <div class="card-title">백업 및 데이터 관리</div>
   <p class="note">거래·예산·소비 목표·자산·저축 목표·고정 항목을 JSON 파일로 백업합니다. 복원하면 현재 데이터가 백업 내용으로 교체됩니다.</p>
-  <button class="primary" onclick="backupData()">전체 데이터 백업</button>
+  <p class="note" id="snapshotStatus"></p><button class="secondary" onclick="restoreSnapshot()">직전 저장 상태 복구</button><button class="primary" onclick="backupData()">전체 데이터 백업</button>
   <input class="file-input" type="file" id="backupFile" accept=".json,application/json" onchange="restoreData(event)">
   <button class="secondary" onclick="document.getElementById('backupFile').click()">백업 파일 복원</button>
   <button class="secondary" onclick="exportCSV()">거래 내역 CSV 내보내기</button>
   <button class="danger-btn" onclick="clearAllData()">전체 데이터 초기화</button>
   <p class="note">현재 데이터는 이 브라우저에 저장됩니다. 기기 간 자동 동기화·계정 로그인·은행 연동은 아직 제공하지 않습니다. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 반드시 백업해 주세요.</p>
  </div>
- <div class="card" aria-label="광고 준비 영역"><div class="small">광고 영역 · 현재 광고 미활성화</div></div>
- <p class="note"><a href="./privacy.html">개인정보 처리 안내</a></p>
- <div class="footer">MY BUDGET 13.0 · 개인 자산 관리 도구</div>
+ <div class="card ad-slot" id="bannerSlot" data-ad-enabled="false" aria-label="광고 준비 영역"><div class="small">광고 영역 · 현재 광고 미활성화</div></div>
+ <p class="note"><a href="./privacy.html">개인정보 처리 안내</a> · <a href="./terms.html">이용약관</a> · <a href="./install.html">설치 안내</a></p>
+ <div class="footer">MY BUDGET 14.0 · 개인 자산 관리 도구</div>
 </main>
 
 <script>
@@ -264,6 +265,7 @@ const KEYS={
  assets:"myBudgetAssets10",
  repeats:"myBudgetRepeats10"
 };
+const EXTRA={categories:"myBudgetCategories14",theme:"myBudgetTheme14",snapshot:"myBudgetSnapshot14"};
 const $=id=>document.getElementById(id);
 const DAY_NAMES=["일요일","월요일","화요일","수요일","목요일","금요일","토요일"];
 
@@ -287,6 +289,7 @@ function safeId(){
  return Date.now()+"-"+Math.random().toString(36).slice(2,9);
 }
 
+let customCategories=read(EXTRA.categories,[]);if(!Array.isArray(customCategories))customCategories=[];customCategories=customCategories.filter(x=>typeof x==="string"&&x.length<=20);
 let data=read(KEYS.data,[]);
 let budgets=read(KEYS.budgets,{});
 let goals=read(KEYS.goals,{});
@@ -309,7 +312,7 @@ let editingRepeatId=null;
 
 function saveAll(){
  const previous={};
- const keys=Object.values(KEYS);
+ const keys=[...Object.values(KEYS),EXTRA.categories];
  try{
   for(const key of keys)previous[key]=localStorage.getItem(key);
  }catch(e){alert("저장소에 접근할 수 없습니다.");return false;}
@@ -321,6 +324,8 @@ function saveAll(){
   localStorage.setItem(KEYS.savings,JSON.stringify(savings));
   localStorage.setItem(KEYS.assets,JSON.stringify(assets));
   localStorage.setItem(KEYS.repeats,JSON.stringify(repeats));
+  localStorage.setItem(EXTRA.categories,JSON.stringify(customCategories));
+  try{localStorage.setItem(EXTRA.snapshot,JSON.stringify({createdAt:new Date().toISOString(),previous}));}catch(_){}
   return true;
  }catch(e){
   for(const key of keys){try{if(previous[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[key]);}catch(_){}}
@@ -349,11 +354,16 @@ function showTab(id,button){
  $(id).classList.add("active");
  button.classList.add("active");
 }
+function allCategories(){return [...new Set([...CATEGORIES,...customCategories,...data.map(x=>x.category),...repeats.map(x=>x.category),...Object.values(categoryBudgets).flatMap(x=>Object.keys(x||{}))].filter(x=>typeof x==="string"&&x))];}
+function addCategory(){const name=$("customCategory").value.trim();if(!name||name.length>20||["all","__proto__","constructor","prototype"].includes(name)||allCategories().includes(name))return alert("중복되지 않는 카테고리 이름을 입력하세요.");customCategories.push(name);if(saveAll()){$("customCategory").value="";fillCategories();render();}else customCategories.pop();}
+function toggleTheme(){const dark=!document.body.classList.contains("dark");applyTheme(dark);try{localStorage.setItem(EXTRA.theme,JSON.stringify(dark));}catch(_){}}
+function applyTheme(dark){document.body.classList.toggle("dark",dark);$("themeToggle").textContent=dark?"라이트 모드":"다크 모드";}
+function forecast(key,expense,budget,today=localDate()){const [y,m]=key.split("-").map(Number),days=new Date(y,m,0).getDate(),current=today.slice(0,7);if(key>current)return null;const elapsed=key===current?Number(today.slice(8)):days;return {daily:expense/elapsed,projected:expense/elapsed*days,remaining:days-elapsed,dailyBudget:budget>0&&days>elapsed?(budget-expense)/(days-elapsed):null};}
+function restoreSnapshot(){const snap=read(EXTRA.snapshot,null);if(!snap||!validObject(snap.previous))return alert("복구할 저장 상태가 없습니다.");if(!confirm("직전 저장 상태로 되돌릴까요? 먼저 파일 백업을 권장합니다."))return;const keys=[...Object.values(KEYS),EXTRA.categories],current={};try{for(const k of keys)current[k]=localStorage.getItem(k);for(const k of keys){const v=snap.previous[k];if(v===null||v===undefined)localStorage.removeItem(k);else localStorage.setItem(k,v);}localStorage.removeItem(EXTRA.snapshot);location.reload();}catch(e){for(const k of keys){try{if(current[k]===null)localStorage.removeItem(k);else if(current[k]!==undefined)localStorage.setItem(k,current[k]);}catch(_){}}alert("복구 실패. 파일 백업을 이용하세요.");}}
 function fillCategories(){
  ["category","repeatCategory","categoryBudgetName","filterCategory"].forEach(id=>{
   const el=$(id);if(!el)return;
-  const first=id==="filterCategory"?'<option value="all">전체 카테고리</option>':"";
-  el.innerHTML=first+CATEGORIES.map(x=>'<option value="'+x+'">'+x+'</option>').join("");
+  const previous=el.value;el.textContent="";if(id==="filterCategory")el.add(new Option("전체 카테고리","all"));allCategories().forEach(x=>el.add(new Option(x,x)));if([...el.options].some(x=>x.value===previous))el.value=previous;
  });
 }
 function saveBudget(){
@@ -491,7 +501,7 @@ function addSavingGoal(){
  if(!name||!validAmount(rawTarget,1)||!Number.isInteger(target)||!validAmount(rawCurrent===""?"0":rawCurrent,0)||!Number.isInteger(current)){
   return alert("목표 이름과 금액을 확인해 주세요.");
  }
- savings.push({id:safeId(),name,target,current});
+ const deadline=$("savingDeadline").value;if(deadline&&!validDate(deadline))return alert("목표 날짜를 확인하세요.");savings.push({id:safeId(),name,target,current,deadline});
  if(saveAll()){
   $("savingName").value="";$("savingTarget").value="";$("savingCurrent").value="";
   render();
@@ -512,7 +522,7 @@ function editSavingGoal(id){
  const target=prompt("목표 금액",goal.target);if(target===null)return;
  const clean=name.trim(),amount=Number(target);
  if(!clean||!validAmount(target,1)||!Number.isInteger(amount))return alert("목표 이름과 금액을 확인해 주세요.");
- const old={name:goal.name,target:goal.target};
+ const deadline=prompt("목표 날짜 (YYYY-MM-DD, 미설정은 빈칸)",goal.deadline||"");if(deadline===null)return;if(deadline&&!validDate(deadline))return alert("날짜를 확인하세요.");const old={name:goal.name,target:goal.target,deadline:goal.deadline};goal.deadline=deadline;
  goal.name=clean;goal.target=amount;
  if(saveAll())render();else Object.assign(goal,old);
 }
@@ -539,7 +549,7 @@ function renderSavings(){
    const old=savings;savings=savings.filter(x=>String(x.id)!==String(s.id));
    if(saveAll())render();else savings=old;
   };
-  wrap.append(line,bar,addRow,edit,del);box.append(wrap);
+  const progress=document.createElement("p");progress.className="note";progress.textContent=(Number(s.current||0)/Number(s.target)*100).toFixed(1)+"% 달성"+(s.deadline?" · 목표일 "+s.deadline:"");wrap.append(line,bar,progress,addRow,edit,del);box.append(wrap);
  });
 }
 
@@ -710,9 +720,9 @@ function renderRepeats(){
 function renderAnalytics(list,expense){
  const previous=monthExpense(monthKey(-1));
  $("monthChange").textContent=previous>0?((expense-previous)/previous*100).toFixed(1)+"%":(expense>0?"신규 지출":"0%");
- const totals={};
+ const totals=Object.create(null);
  list.filter(x=>x.type==="expense").forEach(x=>totals[x.category]=(totals[x.category]||0)+Number(x.amount));
- const sorted=Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+ const sorted=Object.entries(totals).sort((a,b)=>b[1]-a[1]);$("spendInsight").textContent=sorted.length&&expense>0?sorted[0][0]+" 지출이 전체의 "+(sorted[0][1]/expense*100).toFixed(1)+"%입니다.":"지출을 등록하면 소비 패턴을 확인할 수 있습니다.";
  $("topCategory").textContent=sorted.length?sorted[0][0]:"-";
  const biggest=list.filter(x=>x.type==="expense").sort((a,b)=>b.amount-a.amount)[0];
  $("largestExpense").textContent=biggest?money(biggest.amount):"-";
@@ -766,6 +776,7 @@ function render(){
  else if(exp>goal){$("goalStatus").classList.add("danger");$("goalStatus").textContent="목표를 "+money(exp-goal)+" 초과했습니다.";}
  else if(exp/goal>=.8){$("goalStatus").classList.add("warn");$("goalStatus").textContent="주의: 소비 목표의 80% 이상을 사용했습니다.";}
  else $("goalStatus").textContent="좋아요! 목표까지 "+money(goal-exp)+" 남았습니다.";
+ const f=forecast(selectedMonth,exp,budget);$("dailySpend").textContent=f?money(f.daily):"-";$("projectedSpend").textContent=f?money(f.projected):"-";$("dailyBudget").textContent=f&&f.dailyBudget!==null?money(f.dailyBudget):"-";$("expenseDelta").textContent=money(exp-monthExpense(monthKey(-1)));$("forecastNote").textContent="현재까지의 지출 속도를 기준으로 한 단순 추정입니다. 미래 달은 표시하지 않습니다.";$("customCategoryList").textContent=customCategories.join(" · ")||"추가된 카테고리 없음";const snap=read(EXTRA.snapshot,null);$("snapshotStatus").textContent=snap?"직전 저장 상태 복구 가능 (기기 내부)":"아직 자동 복구 기록 없음";
  renderCategoryBudgets();
  renderAnalytics(list,exp);
  renderTransactions();
@@ -777,9 +788,9 @@ function render(){
 function backupData(){
  const backup={
   app:"MY BUDGET",
-  version:13,
+  version:14,
   createdAt:new Date().toISOString(),
-  transactions:data,budgets,goals,categoryBudgets,savings,assets,repeats
+  transactions:data,budgets,goals,categoryBudgets,savings,assets,repeats,customCategories
  };
  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob);
@@ -801,7 +812,7 @@ function validateBackup(b){
   validAmount(x.amount,1)&&
   typeof x.category==="string"
  );
- if(!validTransactions)return false;
+ if(!validTransactions)return false;if(b.customCategories!==undefined&&(!Array.isArray(b.customCategories)||!b.customCategories.every(x=>typeof x==="string"&&x.length>0&&x.length<=20&&!["all","__proto__","constructor","prototype"].includes(x))))return false;
  const validMap=o=>validObject(o)&&Object.entries(o).every(([k,v])=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k)&&validAmount(v,0));
  if(!validMap(b.budgets)||(b.goals!==undefined&&!validMap(b.goals)))return false;
  if(b.goals!==undefined&&!validObject(b.goals))return false;
@@ -823,19 +834,19 @@ function restoreData(event){
    const b=JSON.parse(reader.result);
    if(!validateBackup(b))throw Error("invalid");
    if(!confirm("백업 데이터를 복원할까요?\n현재 데이터가 백업 내용으로 교체됩니다."))return;
-   const old={data,budgets,goals,categoryBudgets,savings,assets,repeats};
+   const old={data,budgets,goals,categoryBudgets,savings,assets,repeats,customCategories};
    data=b.transactions;
    budgets=b.budgets;
    goals=b.goals||{};
    categoryBudgets=b.categoryBudgets||{};
    savings=b.savings||[];
    assets=b.assets||[];
-   repeats=b.repeats||[];
-   if(saveAll()){resetForm();resetRepeatForm();render();alert("복원이 완료되었습니다.");}
+   repeats=b.repeats||[];customCategories=b.customCategories||[];
+   if(saveAll()){fillCategories();resetForm();resetRepeatForm();render();alert("복원이 완료되었습니다.");}
    else{
     data=old.data;budgets=old.budgets;goals=old.goals;
     categoryBudgets=old.categoryBudgets;savings=old.savings;
-    assets=old.assets;repeats=old.repeats;
+    assets=old.assets;repeats=old.repeats;customCategories=old.customCategories;
    }
   }catch(e){alert("백업 파일이 올바르지 않습니다. 기존 데이터는 유지했습니다.");}
   finally{event.target.value="";}
@@ -861,15 +872,16 @@ function clearAllData(){
  if(!confirm("정말 모든 데이터를 삭제할까요?"))return;
  if(!confirm("삭제한 데이터는 복구할 수 없습니다. 먼저 백업했나요?"))return;
  const old={data,budgets,goals,categoryBudgets,savings,assets,repeats};
- data=[];budgets={};goals={};categoryBudgets={};savings=[];assets=[];repeats=[];
- if(saveAll()){resetForm();resetRepeatForm();render();alert("모든 데이터가 초기화되었습니다.");}
+ data=[];budgets={};goals={};categoryBudgets={};savings=[];assets=[];repeats=[];const oldCategories=customCategories;customCategories=[];
+ if(saveAll()){try{localStorage.removeItem(EXTRA.snapshot);}catch(_){}fillCategories();resetForm();resetRepeatForm();render();alert("모든 데이터가 초기화되었습니다.");}
  else{
   data=old.data;budgets=old.budgets;goals=old.goals;
   categoryBudgets=old.categoryBudgets;savings=old.savings;
-  assets=old.assets;repeats=old.repeats;
+  assets=old.assets;repeats=old.repeats;customCategories=oldCategories;
  }
 }
 
+applyTheme(read(EXTRA.theme,false)===true);
 fillCategories();
 $("date").value=localDate();
 toggleRepeatSchedule();
