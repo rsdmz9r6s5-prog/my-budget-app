@@ -1,12 +1,12 @@
 
 "use strict";
 
-const CACHE_NAME = "my-budget-pwa-v14";
+const CACHE_NAME = "my-budget-pwa-v16-icons";
 const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icon.svg",
+  "./icon.svg", "./design-icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png",
   "./privacy.html", "./terms.html", "./install.html"
 ];
 
