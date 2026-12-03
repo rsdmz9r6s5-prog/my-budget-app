@@ -9,14 +9,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="./manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
-<title>MY BUDGET 12.0</title>
+<title>MY BUDGET 13.0</title>
 <style>
 :root{--navy:#101b35;--blue:#244b91;--bg:#f3f5fa;--text:#17233d;--muted:#8290a5;--line:#e8edf4;--red:#d94e68;--green:#168b69}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Arial",sans-serif;padding-bottom:30px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Arial",sans-serif;padding-bottom:calc(30px + env(safe-area-inset-bottom, 0px))}
 button,input,select{font:inherit}
 button{cursor:pointer}
-header{background:var(--navy);color:white;padding:24px 19px 28px;border-radius:0 0 25px 25px}
+header{background:var(--navy);color:white;padding:calc(24px + env(safe-area-inset-top, 0px)) 19px 28px;border-radius:0 0 25px 25px}
 main{max-width:680px;margin:auto;padding:14px}
 .top{display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:22px;font-weight:900;letter-spacing:1px}
@@ -84,7 +84,7 @@ label{display:block;font-size:11px;color:var(--muted);margin-top:5px}
 <header>
  <div class="top">
   <div class="logo">MY BUDGET.</div>
-  <div class="tag">PERSONAL FINANCE 11.0</div>
+  <div class="tag">PERSONAL FINANCE 13.0</div>
  </div>
  <div class="balance-card">
   <div class="muted">이번 달 수입 - 지출</div>
@@ -246,7 +246,9 @@ label{display:block;font-size:11px;color:var(--muted);margin-top:5px}
   <button class="danger-btn" onclick="clearAllData()">전체 데이터 초기화</button>
   <p class="note">현재 데이터는 이 브라우저에 저장됩니다. 기기 간 자동 동기화·계정 로그인·은행 연동은 아직 제공하지 않습니다. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 반드시 백업해 주세요.</p>
  </div>
- <div class="footer">MY BUDGET 11.0 · 개인 자산 관리 도구</div>
+ <div class="card" aria-label="광고 준비 영역"><div class="small">광고 영역 · 현재 광고 미활성화</div></div>
+ <p class="note"><a href="./privacy.html">개인정보 처리 안내</a></p>
+ <div class="footer">MY BUDGET 13.0 · 개인 자산 관리 도구</div>
 </main>
 
 <script>
@@ -273,7 +275,7 @@ function read(key,fallback){
 }
 function validObject(v){return v&&typeof v==="object"&&!Array.isArray(v)}
 function validAmount(v,min=0){
- return v!==""&&Number.isFinite(Number(v))&&Number(v)>=min;
+ return v!==""&&Number.isSafeInteger(Number(v))&&Number(v)>=min;
 }
 function money(n){
  return Math.round(Number(n)||0).toLocaleString("ko-KR")+"원";
@@ -306,6 +308,11 @@ let editingId=null;
 let editingRepeatId=null;
 
 function saveAll(){
+ const previous={};
+ const keys=Object.values(KEYS);
+ try{
+  for(const key of keys)previous[key]=localStorage.getItem(key);
+ }catch(e){alert("저장소에 접근할 수 없습니다.");return false;}
  try{
   localStorage.setItem(KEYS.data,JSON.stringify(data));
   localStorage.setItem(KEYS.budgets,JSON.stringify(budgets));
@@ -316,6 +323,7 @@ function saveAll(){
   localStorage.setItem(KEYS.repeats,JSON.stringify(repeats));
   return true;
  }catch(e){
+  for(const key of keys){try{if(previous[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[key]);}catch(_){}}
   alert("데이터를 저장하지 못했습니다. 기기의 저장 공간을 확인하고 중요한 데이터는 백업해 주세요.");
   return false;
  }
@@ -378,7 +386,7 @@ function addTransaction(){
  const amount=Number(raw);
  const category=$("category").value;
  const memo=$("memo").value.trim();
- if(!date||!validAmount(raw,1)||!Number.isInteger(amount)){
+ if(!validDate(date)||!validAmount(raw,1)||!Number.isInteger(amount)){
   return alert("날짜와 1원 이상의 정수 금액을 정확히 입력해 주세요.");
  }
  if(editingId!==null){
@@ -542,6 +550,14 @@ function addAsset(){
  assets.push({id:safeId(),type,name,amount});
  if(saveAll()){$("assetName").value="";$("assetAmount").value="";render();}
 }
+function editAsset(id){
+ const item=assets.find(x=>String(x.id)===String(id));if(!item)return;
+ const name=prompt("항목 이름",item.name);if(name===null)return;
+ const raw=prompt("금액",item.amount);if(raw===null)return;
+ if(!name.trim()||!validAmount(raw,0))return alert("이름과 정수 금액을 확인해 주세요.");
+ const old={...item};item.name=name.trim();item.amount=Number(raw);
+ if(saveAll())render();else Object.assign(item,old);
+}
 function renderAssets(){
  const box=$("assetList");box.innerHTML="";
  const a=assets.filter(x=>x.type==="asset").reduce((s,x)=>s+Number(x.amount),0);
@@ -558,7 +574,9 @@ function renderAssets(){
    const old=assets;assets=assets.filter(a=>String(a.id)!==String(x.id));
    if(saveAll())render();else assets=old;
   };
-  right.append(value,del);row.append(left,right);box.append(row);
+  const edit=document.createElement("button");edit.className="mini edit";edit.textContent="수정";edit.onclick=()=>editAsset(x.id);
+  const actions=document.createElement("div");actions.className="tx-actions";actions.append(edit,del);
+  right.append(value,actions);row.append(left,right);box.append(row);
  });
  if(!assets.length)box.innerHTML='<div class="empty">자산과 부채를 등록해 보세요.</div>';
 }
@@ -649,14 +667,15 @@ function datesForRepeat(r){
 function registerRepeat(r){
  const dates=datesForRepeat(r);
  const newDates=dates.filter(date=>!data.some(x=>
-  x.date===date&&x.type===r.type&&Number(x.amount)===Number(r.amount)&&
-  x.category===r.category&&(x.memo||"")===(r.memo||"")
+  (String(x.repeatId)===String(r.id)&&x.repeatDate===date)||
+  (x.repeatId==null&&x.date===date&&x.type===r.type&&Number(x.amount)===Number(r.amount)&&
+  x.category===r.category&&(x.memo||"")===(r.memo||""))
  ));
  if(!newDates.length)return alert("등록할 새로운 거래가 없습니다. 이미 모두 등록되었을 수 있어요.");
  if(!confirm(newDates.length+"건의 고정 거래를 등록할까요?"))return;
- const old=data;
+ const old=data.slice();
  newDates.forEach(date=>data.push({
-  id:safeId(),type:r.type,date,amount:r.amount,category:r.category,memo:r.memo||""
+  id:safeId(),type:r.type,date,amount:r.amount,category:r.category,memo:r.memo||"",repeatId:r.id,repeatDate:date
  }));
  if(saveAll()){render();alert(newDates.length+"건의 고정 거래를 등록했습니다.");}
  else data=old;
@@ -743,7 +762,8 @@ function render(){
  $("goalBar").style.width=goal?Math.min(100,exp/goal*100)+"%":"0%";
  $("goalStatus").className="goal-status";
  if(!goal)$("goalStatus").textContent="소비 목표를 설정해 보세요.";
- else if(exp>=goal){$("goalStatus").classList.add("danger");$("goalStatus").textContent="목표를 "+money(exp-goal)+" 초과했습니다.";}
+ else if(exp===goal){$("goalStatus").textContent="소비 목표 금액에 도달했습니다.";}
+ else if(exp>goal){$("goalStatus").classList.add("danger");$("goalStatus").textContent="목표를 "+money(exp-goal)+" 초과했습니다.";}
  else if(exp/goal>=.8){$("goalStatus").classList.add("warn");$("goalStatus").textContent="주의: 소비 목표의 80% 이상을 사용했습니다.";}
  else $("goalStatus").textContent="좋아요! 목표까지 "+money(goal-exp)+" 남았습니다.";
  renderCategoryBudgets();
@@ -757,7 +777,7 @@ function render(){
 function backupData(){
  const backup={
   app:"MY BUDGET",
-  version:11,
+  version:13,
   createdAt:new Date().toISOString(),
   transactions:data,budgets,goals,categoryBudgets,savings,assets,repeats
  };
@@ -768,24 +788,30 @@ function backupData(){
  document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
+function validDate(v){
+ if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+ const d=new Date(v+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;
+}
 function validateBackup(b){
  if(!validObject(b)||(b.app&&b.app!=="MY BUDGET"))return false;
  if(!Array.isArray(b.transactions)||!validObject(b.budgets))return false;
  const validTransactions=b.transactions.every(x=>
   validObject(x)&&(x.type==="income"||x.type==="expense")&&
-  typeof x.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&
-  Number.isInteger(Number(x.amount))&&Number(x.amount)>0&&
+  validDate(x.date)&&
+  validAmount(x.amount,1)&&
   typeof x.category==="string"
  );
  if(!validTransactions)return false;
+ const validMap=o=>validObject(o)&&Object.entries(o).every(([k,v])=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k)&&validAmount(v,0));
+ if(!validMap(b.budgets)||(b.goals!==undefined&&!validMap(b.goals)))return false;
  if(b.goals!==undefined&&!validObject(b.goals))return false;
- if(b.categoryBudgets!==undefined&&!validObject(b.categoryBudgets))return false;
+ if(b.categoryBudgets!==undefined&&(!validObject(b.categoryBudgets)||!Object.entries(b.categoryBudgets).every(([k,v])=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k)&&validObject(v)&&Object.values(v).every(n=>validAmount(n,1)))))return false;
  for(const k of ["savings","assets","repeats"]){
   if(b[k]!==undefined&&!Array.isArray(b[k]))return false;
  }
- if((b.savings||[]).some(x=>!validObject(x)||!x.name||!Number.isFinite(Number(x.target))||Number(x.target)<=0))return false;
- if((b.assets||[]).some(x=>!validObject(x)||!x.name||!["asset","debt"].includes(x.type)||!Number.isFinite(Number(x.amount))||Number(x.amount)<0))return false;
- if((b.repeats||[]).some(x=>!validObject(x)||!["income","expense"].includes(x.type)||!Number.isFinite(Number(x.amount))||Number(x.amount)<=0||!["monthly","weekly"].includes(x.frequency)))return false;
+ if((b.savings||[]).some(x=>!validObject(x)||!x.name||!validAmount(x.target,1)||!validAmount(x.current??0,0)))return false;
+ if((b.assets||[]).some(x=>!validObject(x)||!x.name||!["asset","debt"].includes(x.type)||!validAmount(x.amount,0)))return false;
+ if((b.repeats||[]).some(x=>!validObject(x)||!["income","expense"].includes(x.type)||!validAmount(x.amount,1)||!["monthly","weekly"].includes(x.frequency)))return false;
  return true;
 }
 function restoreData(event){
